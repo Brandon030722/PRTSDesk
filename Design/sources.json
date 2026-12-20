@@ -1,0 +1,38 @@
+{
+  "rev": "c9e02612fd2129653135c27b6e4409440caf14cf",
+  "update": "[CN UPDATE] Client:2.8.01 Data:26-12-16-16-43-14-34448931",
+  "sourceDates": "2026-12-17T10:01:22Z",
+  "sha256": {
+    "char_meta_table.json": "91a145961746a27e3f9911bfd1bed9fa80197b1e04c30cd89a309e26b6829850",
+    "character_table.json": "2da6efabc403692b2d1275071323b5e3c96173a24df42de6ff3da38a36f099af",
+    "handbook_info_table.json": "702250a2094f34a63e5d7c54a0bf8d6160d0df3f3ba37928f958317f168d4699"
+  },
+  "identities": 200,
+  "forms": 233,
+  "star": {
+    "5": 75,
+    "6": 107,
+    "4": 10,
+    "3": 6,
+    "2": 2
+  },
+  "peak": {
+    "5": 67,
+    "6": 122,
+    "4": 8,
+    "3": 3
+  },
+  "jobs": {
+    "术师": 31,
+    "医疗": 19,
+    "狙击": 24,
+    "先锋": 19,
+    "近卫": 40,
+    "重装": 27,
+    "辅助": 17,
+    "特种": 23
+  },
+  "polls": 27,
+  "wiki": 200,
+  "profile": 200
+}

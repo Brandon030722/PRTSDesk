@@ -1,0 +1,2823 @@
+[
+  {
+    "no": 1,
+    "name": "阿米娅",
+    "eng": "Amiya",
+    "code": "R001",
+    "id": "char_002_amiya",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%98%BF%E7%B1%B3%E5%A8%85",
+    "poll": [
+      1,
+      2
+    ]
+  },
+  {
+    "no": 2,
+    "name": "凯尔希",
+    "eng": "Kal'tsit",
+    "code": "B003",
+    "id": "char_003_kalts",
+    "job": "医疗",
+    "star": 6,
+    "alt": [
+      {
+        "name": "凯尔希·思衡托",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%87%AF%E5%B0%94%E5%B8%8C",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 3,
+    "name": "能天使",
+    "eng": "Exusiai",
+    "code": "PL03",
+    "id": "char_103_angel",
+    "job": "狙击",
+    "star": 6,
+    "alt": [
+      {
+        "name": "新约能天使",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%83%BD%E5%A4%A9%E4%BD%BF",
+    "poll": []
+  },
+  {
+    "no": 4,
+    "name": "德克萨斯",
+    "eng": "Texas",
+    "code": "PL02",
+    "id": "char_102_texas",
+    "job": "先锋",
+    "star": 5,
+    "alt": [
+      {
+        "name": "缄默德克萨斯",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%BE%B7%E5%85%8B%E8%90%A8%E6%96%AF",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 5,
+    "name": "拉普兰德",
+    "eng": "Lappland",
+    "code": "SR01",
+    "id": "char_140_whitew",
+    "job": "近卫",
+    "star": 5,
+    "alt": [
+      {
+        "name": "荒芜拉普兰德",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%8B%89%E6%99%AE%E5%85%B0%E5%BE%B7",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 6,
+    "name": "银灰",
+    "eng": "SilverAsh",
+    "code": "JC01",
+    "id": "char_172_svrash",
+    "job": "近卫",
+    "star": 6,
+    "alt": [
+      {
+        "name": "凛御银灰",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%93%B6%E7%81%B0",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 7,
+    "name": "陈",
+    "eng": "Ch'en",
+    "code": "LM04",
+    "id": "char_010_chen",
+    "job": "近卫",
+    "star": 6,
+    "alt": [
+      {
+        "name": "假日威龙陈",
+        "star": 6
+      },
+      {
+        "name": "赤刃明霄陈",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%99%88",
+    "poll": []
+  },
+  {
+    "no": 8,
+    "name": "斯卡蒂",
+    "eng": "Skadi",
+    "code": "AA01",
+    "id": "char_263_skadi",
+    "job": "近卫",
+    "star": 6,
+    "alt": [
+      {
+        "name": "浊心斯卡蒂",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%96%AF%E5%8D%A1%E8%92%82",
+    "poll": [
+      1,
+      2
+    ]
+  },
+  {
+    "no": 9,
+    "name": "W",
+    "eng": "W",
+    "code": "B214",
+    "id": "char_113_cqbw",
+    "job": "狙击",
+    "star": 6,
+    "alt": [
+      {
+        "name": "维什戴尔",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/W",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 10,
+    "name": "棘刺",
+    "eng": "Thorns",
+    "code": "II01",
+    "id": "char_293_thorns",
+    "job": "近卫",
+    "star": 6,
+    "alt": [
+      {
+        "name": "引星棘刺",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%A3%98%E5%88%BA",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 11,
+    "name": "艾雅法拉",
+    "eng": "Eyjafjalla",
+    "code": "LN02",
+    "id": "char_180_amgoat",
+    "job": "术师",
+    "star": 6,
+    "alt": [
+      {
+        "name": "纯烬艾雅法拉",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%89%BE%E9%9B%85%E6%B3%95%E6%8B%89",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 12,
+    "name": "缪尔赛思",
+    "eng": "Muelsyse",
+    "code": "RL09",
+    "id": "char_249_mlyss",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%BC%AA%E5%B0%94%E8%B5%9B%E6%80%9D",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 13,
+    "name": "塞雷娅",
+    "eng": "Saria",
+    "code": "RL02",
+    "id": "char_202_demkni",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A1%9E%E9%9B%B7%E5%A8%85",
+    "poll": []
+  },
+  {
+    "no": 14,
+    "name": "迷迭香",
+    "eng": "Rosmontis",
+    "code": "RE45",
+    "id": "char_391_rosmon",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%BF%B7%E8%BF%AD%E9%A6%99",
+    "poll": []
+  },
+  {
+    "no": 15,
+    "name": "逻各斯",
+    "eng": "Logos",
+    "code": "RE03",
+    "id": "char_4133_logos",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%80%BB%E5%90%84%E6%96%AF",
+    "poll": [
+      1,
+      2
+    ]
+  },
+  {
+    "no": 16,
+    "name": "史尔特尔",
+    "eng": "Surtr",
+    "code": "R111",
+    "id": "char_350_surtr",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%8F%B2%E5%B0%94%E7%89%B9%E5%B0%94",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 17,
+    "name": "玛恩纳",
+    "eng": "Młynar",
+    "code": "KZ08",
+    "id": "char_4064_mlynar",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%8E%9B%E6%81%A9%E7%BA%B3",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 18,
+    "name": "令",
+    "eng": "Ling",
+    "code": "NM03",
+    "id": "char_2023_ling",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BB%A4",
+    "poll": []
+  },
+  {
+    "no": 19,
+    "name": "可露希尔",
+    "eng": "Closure",
+    "code": "R00A",
+    "id": "char_4228_closur",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%8F%AF%E9%9C%B2%E5%B8%8C%E5%B0%94",
+    "poll": []
+  },
+  {
+    "no": 20,
+    "name": "煌",
+    "eng": "Blaze",
+    "code": "RE41",
+    "id": "char_017_huang",
+    "job": "近卫",
+    "star": 6,
+    "alt": [
+      {
+        "name": "烛煌",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%85%8C",
+    "poll": []
+  },
+  {
+    "no": 21,
+    "name": "赫默",
+    "eng": "Silence",
+    "code": "RL01",
+    "id": "char_108_silent",
+    "job": "医疗",
+    "star": 5,
+    "alt": [
+      {
+        "name": "淬羽赫默",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%B5%AB%E9%BB%98",
+    "poll": []
+  },
+  {
+    "no": 22,
+    "name": "华法琳",
+    "eng": "Warfarin",
+    "code": "R106",
+    "id": "char_171_bldsk",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%8D%8E%E6%B3%95%E7%90%B3",
+    "poll": []
+  },
+  {
+    "no": 23,
+    "name": "临光",
+    "eng": "Nearl",
+    "code": "FO02",
+    "id": "char_148_nearl",
+    "job": "重装",
+    "star": 5,
+    "alt": [
+      {
+        "name": "耀骑士临光",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%B8%B4%E5%85%89",
+    "poll": []
+  },
+  {
+    "no": 24,
+    "name": "泥岩",
+    "eng": "Mudrock",
+    "code": "R159",
+    "id": "char_311_mudrok",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%B3%A5%E5%B2%A9",
+    "poll": []
+  },
+  {
+    "no": 25,
+    "name": "伊芙利特",
+    "eng": "Ifrit",
+    "code": "RL03",
+    "id": "char_134_ifrit",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BC%8A%E8%8A%99%E5%88%A9%E7%89%B9",
+    "poll": []
+  },
+  {
+    "no": 26,
+    "name": "莫斯提马",
+    "eng": "Mostima",
+    "code": "LT77",
+    "id": "char_213_mostma",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%8E%AB%E6%96%AF%E6%8F%90%E9%A9%AC",
+    "poll": []
+  },
+  {
+    "no": 27,
+    "name": "夕",
+    "eng": "Dusk",
+    "code": "NM02",
+    "id": "char_2015_dusk",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A4%95",
+    "poll": []
+  },
+  {
+    "no": 28,
+    "name": "星熊",
+    "eng": "Hoshiguma",
+    "code": "LM05",
+    "id": "char_136_hsguma",
+    "job": "重装",
+    "star": 6,
+    "alt": [
+      {
+        "name": "斩业星熊",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%98%9F%E7%86%8A",
+    "poll": []
+  },
+  {
+    "no": 29,
+    "name": "送葬人",
+    "eng": "Executor",
+    "code": "LT01",
+    "id": "char_279_excu",
+    "job": "狙击",
+    "star": 5,
+    "alt": [
+      {
+        "name": "圣约送葬人",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%80%81%E8%91%AC%E4%BA%BA",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 30,
+    "name": "伊内丝",
+    "eng": "Ines",
+    "code": "B215",
+    "id": "char_4087_ines",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BC%8A%E5%86%85%E4%B8%9D",
+    "poll": []
+  },
+  {
+    "no": 31,
+    "name": "黑键",
+    "eng": "Ebenholz",
+    "code": "LN05",
+    "id": "char_4046_ebnhlz",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%BB%91%E9%94%AE",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 32,
+    "name": "黍",
+    "eng": "Shu",
+    "code": "NM05",
+    "id": "char_2025_shu",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%BB%8D",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 33,
+    "name": "刻俄柏",
+    "eng": "Ceobe",
+    "code": "R155",
+    "id": "char_2013_cerber",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%88%BB%E4%BF%84%E6%9F%8F",
+    "poll": []
+  },
+  {
+    "no": 34,
+    "name": "早露",
+    "eng": "Роса",
+    "code": "USS4",
+    "id": "char_197_poca",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%97%A9%E9%9C%B2",
+    "poll": []
+  },
+  {
+    "no": 35,
+    "name": "凛冬",
+    "eng": "Зима",
+    "code": "USS1",
+    "id": "char_115_headbr",
+    "job": "先锋",
+    "star": 5,
+    "alt": [
+      {
+        "name": "怒潮凛冬",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%87%9B%E5%86%AC",
+    "poll": []
+  },
+  {
+    "no": 36,
+    "name": "赫德雷",
+    "eng": "Hoederer",
+    "code": "B216",
+    "id": "char_4088_hodrer",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%B5%AB%E5%BE%B7%E9%9B%B7",
+    "poll": []
+  },
+  {
+    "no": 37,
+    "name": "铃兰",
+    "eng": "Suzuran",
+    "code": "R172",
+    "id": "char_358_lisa",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%93%83%E5%85%B0",
+    "poll": []
+  },
+  {
+    "no": 38,
+    "name": "水月",
+    "eng": "Mizuki",
+    "code": "HK07",
+    "id": "char_437_mizuki",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%B0%B4%E6%9C%88",
+    "poll": []
+  },
+  {
+    "no": 39,
+    "name": "重岳",
+    "eng": "Chongyue",
+    "code": "NM04",
+    "id": "char_2024_chyue",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%87%8D%E5%B2%B3",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 40,
+    "name": "流明",
+    "eng": "Lumen",
+    "code": "II09",
+    "id": "char_4042_lumen",
+    "job": "医疗",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%B5%81%E6%98%8E",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 41,
+    "name": "冻河",
+    "eng": "Тоска",
+    "code": "US50",
+    "id": "char_4244_tocka",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%86%BB%E6%B2%B3",
+    "poll": []
+  },
+  {
+    "no": 42,
+    "name": "空弦",
+    "eng": "Archetto",
+    "code": "LT08",
+    "id": "char_332_archet",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%A9%BA%E5%BC%A6",
+    "poll": []
+  },
+  {
+    "no": 43,
+    "name": "黑",
+    "eng": "Schwarz",
+    "code": "SS02",
+    "id": "char_340_shwaz",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%BB%91",
+    "poll": []
+  },
+  {
+    "no": 44,
+    "name": "鸿雪",
+    "eng": "Позёмка",
+    "code": "R145",
+    "id": "char_4055_bgsnow",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%B8%BF%E9%9B%AA",
+    "poll": []
+  },
+  {
+    "no": 45,
+    "name": "远牙",
+    "eng": "Fartooth",
+    "code": "KZ13",
+    "id": "char_430_fartth",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%BF%9C%E7%89%99",
+    "poll": []
+  },
+  {
+    "no": 46,
+    "name": "蕾缪安",
+    "eng": "Lemuen",
+    "code": "LT17",
+    "id": "char_4193_lemuen",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%95%BE%E7%BC%AA%E5%AE%89",
+    "poll": []
+  },
+  {
+    "no": 47,
+    "name": "菲亚梅塔",
+    "eng": "Fiammetta",
+    "code": "LT11",
+    "id": "char_300_phenxi",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%8F%B2%E4%BA%9A%E6%A2%85%E5%A1%94",
+    "poll": []
+  },
+  {
+    "no": 48,
+    "name": "提丰",
+    "eng": "Typhon",
+    "code": "SI07",
+    "id": "char_2012_typhon",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%8F%90%E4%B8%B0",
+    "poll": []
+  },
+  {
+    "no": 49,
+    "name": "莱伊",
+    "eng": "Ray",
+    "code": "RB15",
+    "id": "char_4117_ray",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%8E%B1%E4%BC%8A",
+    "poll": []
+  },
+  {
+    "no": 50,
+    "name": "娜仁图亚",
+    "eng": "Narantuya",
+    "code": "SG17",
+    "id": "char_4138_narant",
+    "job": "狙击",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A8%9C%E4%BB%81%E5%9B%BE%E4%BA%9A",
+    "poll": []
+  },
+  {
+    "no": 51,
+    "name": "推进之王",
+    "eng": "Siege",
+    "code": "GG01",
+    "id": "char_112_siege",
+    "job": "先锋",
+    "star": 6,
+    "alt": [
+      {
+        "name": "维娜·维多利亚",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%8E%A8%E8%BF%9B%E4%B9%8B%E7%8E%8B",
+    "poll": []
+  },
+  {
+    "no": 52,
+    "name": "风笛",
+    "eng": "Bagpipe",
+    "code": "RV02",
+    "id": "char_222_bpipe",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%A3%8E%E7%AC%9B",
+    "poll": []
+  },
+  {
+    "no": 53,
+    "name": "嵯峨",
+    "eng": "Saga",
+    "code": "HK13",
+    "id": "char_362_saga",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B5%AF%E5%B3%A8",
+    "poll": []
+  },
+  {
+    "no": 54,
+    "name": "忍冬",
+    "eng": "Vulpisfoglia",
+    "code": "SR40",
+    "id": "char_4026_vulpis",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%BF%8D%E5%86%AC",
+    "poll": []
+  },
+  {
+    "no": 55,
+    "name": "琴柳",
+    "eng": "Saileach",
+    "code": "VC10",
+    "id": "char_479_sleach",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%90%B4%E6%9F%B3",
+    "poll": []
+  },
+  {
+    "no": 56,
+    "name": "焰尾",
+    "eng": "Flametail",
+    "code": "KZ11",
+    "id": "char_420_flamtl",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%84%B0%E5%B0%BE",
+    "poll": []
+  },
+  {
+    "no": 57,
+    "name": "伺夜",
+    "eng": "Vigil",
+    "code": "SR36",
+    "id": "char_427_vigil",
+    "job": "先锋",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BC%BA%E5%A4%9C",
+    "poll": []
+  },
+  {
+    "no": 58,
+    "name": "谬因",
+    "eng": "Aphrissa",
+    "code": "CB35",
+    "id": "char_4229_aphris",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%B0%AC%E5%9B%A0",
+    "poll": []
+  },
+  {
+    "no": 59,
+    "name": "霍尔海雅",
+    "eng": "Ho'olheyak",
+    "code": "CB88",
+    "id": "char_4027_heyak",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%9C%8D%E5%B0%94%E6%B5%B7%E9%9B%85",
+    "poll": []
+  },
+  {
+    "no": 60,
+    "name": "异客",
+    "eng": "Passenger",
+    "code": "SG07",
+    "id": "char_472_pasngr",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%BC%82%E5%AE%A2",
+    "poll": []
+  },
+  {
+    "no": 61,
+    "name": "卡涅利安",
+    "eng": "Carnelian",
+    "code": "LN04",
+    "id": "char_426_billro",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%8D%A1%E6%B6%85%E5%88%A9%E5%AE%89",
+    "poll": []
+  },
+  {
+    "no": 62,
+    "name": "林",
+    "eng": "Lin",
+    "code": "LM21",
+    "id": "char_4080_lin",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%9E%97",
+    "poll": []
+  },
+  {
+    "no": 63,
+    "name": "初雪",
+    "eng": "Pramanix",
+    "code": "JC05",
+    "id": "char_174_slbell",
+    "job": "辅助",
+    "star": 5,
+    "alt": [
+      {
+        "name": "圣聆初雪",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%88%9D%E9%9B%AA",
+    "poll": []
+  },
+  {
+    "no": 64,
+    "name": "澄闪",
+    "eng": "Goldenglow",
+    "code": "VC09",
+    "id": "char_377_gdglow",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%BE%84%E9%97%AA",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 65,
+    "name": "维伊",
+    "eng": "Вий",
+    "code": "US53",
+    "id": "char_4226_veen",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%BB%B4%E4%BC%8A",
+    "poll": []
+  },
+  {
+    "no": 66,
+    "name": "妮芙",
+    "eng": "Nymph",
+    "code": "R182",
+    "id": "char_4146_nymph",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A6%AE%E8%8A%99",
+    "poll": []
+  },
+  {
+    "no": 67,
+    "name": "真言",
+    "eng": "Mantra",
+    "code": "RE06",
+    "id": "char_4204_mantra",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%9C%9F%E8%A8%80",
+    "poll": []
+  },
+  {
+    "no": 68,
+    "name": "死芒",
+    "eng": "Necrass",
+    "code": "DB01",
+    "id": "char_450_necras",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%AD%BB%E8%8A%92",
+    "poll": []
+  },
+  {
+    "no": 69,
+    "name": "莫菲丝",
+    "eng": "Morpheus",
+    "code": "VC30",
+    "id": "char_4152_morphs",
+    "job": "术师",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%8E%AB%E8%8F%B2%E4%B8%9D",
+    "poll": []
+  },
+  {
+    "no": 70,
+    "name": "灵知",
+    "eng": "Gnosis",
+    "code": "JC02",
+    "id": "char_206_gnosis",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%81%B5%E7%9F%A5",
+    "poll": []
+  },
+  {
+    "no": 71,
+    "name": "安洁莉娜",
+    "eng": "Angelina",
+    "code": "SR02",
+    "id": "char_291_aglina",
+    "job": "辅助",
+    "star": 6,
+    "alt": [
+      {
+        "name": "予愿安洁莉娜",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%AE%89%E6%B4%81%E8%8E%89%E5%A8%9C",
+    "poll": []
+  },
+  {
+    "no": 72,
+    "name": "星源",
+    "eng": "Astgenne",
+    "code": "RL08",
+    "id": "char_135_halo",
+    "job": "术师",
+    "star": 5,
+    "alt": [
+      {
+        "name": "溯光星源",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%98%9F%E6%BA%90",
+    "poll": []
+  },
+  {
+    "no": 73,
+    "name": "麦哲伦",
+    "eng": "Magallan",
+    "code": "RL06",
+    "id": "char_248_mgllan",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%BA%A6%E5%93%B2%E4%BC%A6",
+    "poll": []
+  },
+  {
+    "no": 74,
+    "name": "电弧",
+    "eng": "Raidian",
+    "code": "RE10",
+    "id": "char_4195_radian",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%94%B5%E5%BC%A7",
+    "poll": []
+  },
+  {
+    "no": 75,
+    "name": "魔王",
+    "eng": "Civilight Eterna",
+    "code": "DWDB",
+    "id": "char_4134_cetsyr",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%AD%94%E7%8E%8B",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 76,
+    "name": "遥",
+    "eng": "Haruka",
+    "code": "HK15",
+    "id": "char_4202_haruka",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%81%A5",
+    "poll": []
+  },
+  {
+    "no": 77,
+    "name": "白铁",
+    "eng": "Stainless",
+    "code": "VC17",
+    "id": "char_4072_ironmn",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%99%BD%E9%93%81",
+    "poll": []
+  },
+  {
+    "no": 78,
+    "name": "娜斯提",
+    "eng": "Nasti",
+    "code": "RL11",
+    "id": "char_4212_nasti",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A8%9C%E6%96%AF%E6%8F%90",
+    "poll": []
+  },
+  {
+    "no": 79,
+    "name": "塑心",
+    "eng": "Virtuosa",
+    "code": "LT22",
+    "id": "char_245_cello",
+    "job": "辅助",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A1%91%E5%BF%83",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 80,
+    "name": "傀影",
+    "eng": "Phantom",
+    "code": "R109",
+    "id": "char_250_phatom",
+    "job": "特种",
+    "star": 6,
+    "alt": [
+      {
+        "name": "酒神",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%82%80%E5%BD%B1",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 81,
+    "name": "弑君者",
+    "eng": "Crownslayer",
+    "code": "R315",
+    "id": "char_1502_crosly",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%BC%91%E5%90%9B%E8%80%85",
+    "poll": []
+  },
+  {
+    "no": 82,
+    "name": "老鲤",
+    "eng": "Lee",
+    "code": "LM18",
+    "id": "char_322_lmlee",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%80%81%E9%B2%A4",
+    "poll": []
+  },
+  {
+    "no": 83,
+    "name": "诗怀雅",
+    "eng": "Swire",
+    "code": "LM08",
+    "id": "char_308_swire",
+    "job": "近卫",
+    "star": 5,
+    "alt": [
+      {
+        "name": "琳琅诗怀雅",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%AF%97%E6%80%80%E9%9B%85",
+    "poll": []
+  },
+  {
+    "no": 84,
+    "name": "温蒂",
+    "eng": "Weedy",
+    "code": "R117",
+    "id": "char_400_weedy",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%B8%A9%E8%92%82",
+    "poll": []
+  },
+  {
+    "no": 85,
+    "name": "阿",
+    "eng": "Aak",
+    "code": "LM20",
+    "id": "char_225_haak",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%98%BF",
+    "poll": []
+  },
+  {
+    "no": 86,
+    "name": "歌蕾蒂娅",
+    "eng": "Gladiia",
+    "code": "AA05",
+    "id": "char_474_glady",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%AD%8C%E8%95%BE%E8%92%82%E5%A8%85",
+    "poll": []
+  },
+  {
+    "no": 87,
+    "name": "阿斯卡纶",
+    "eng": "Ascalon",
+    "code": "SW00",
+    "id": "char_4132_ascln",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6",
+    "poll": []
+  },
+  {
+    "no": 88,
+    "name": "国度",
+    "eng": "Территория",
+    "code": "SPCE",
+    "id": "char_4246_dminon",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%9B%BD%E5%BA%A6",
+    "poll": []
+  },
+  {
+    "no": 89,
+    "name": "幽灵鲨",
+    "eng": "Specter",
+    "code": "AA02",
+    "id": "char_143_ghost",
+    "job": "近卫",
+    "star": 5,
+    "alt": [
+      {
+        "name": "归溟幽灵鲨",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B9%BD%E7%81%B5%E9%B2%A8",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 90,
+    "name": "多萝西",
+    "eng": "Dorothy",
+    "code": "RL07",
+    "id": "char_4048_doroth",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A4%9A%E8%90%9D%E8%A5%BF",
+    "poll": []
+  },
+  {
+    "no": 91,
+    "name": "望",
+    "eng": "Wang",
+    "code": "NM07",
+    "id": "char_2027_wang",
+    "job": "特种",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%9C%9B",
+    "poll": []
+  },
+  {
+    "no": 92,
+    "name": "闪灵",
+    "eng": "Shining",
+    "code": "FO01",
+    "id": "char_147_shining",
+    "job": "医疗",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%97%AA%E7%81%B5",
+    "poll": []
+  },
+  {
+    "no": 93,
+    "name": "夜莺",
+    "eng": "Nightingale",
+    "code": "FO03",
+    "id": "char_179_cgbird",
+    "job": "医疗",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A4%9C%E8%8E%BA",
+    "poll": []
+  },
+  {
+    "no": 94,
+    "name": "苇草",
+    "eng": "Reed",
+    "code": "HT03",
+    "id": "char_261_sddrag",
+    "job": "先锋",
+    "star": 5,
+    "alt": [
+      {
+        "name": "焰影苇草",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%8B%87%E8%8D%89",
+    "poll": []
+  },
+  {
+    "no": 95,
+    "name": "缇缇",
+    "eng": "Titi",
+    "code": "SG15",
+    "id": "char_4056_titi",
+    "job": "医疗",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%BC%87%E7%BC%87",
+    "poll": []
+  },
+  {
+    "no": 96,
+    "name": "Mon3tr",
+    "eng": "Mon3tr",
+    "code": "R003",
+    "id": "char_4179_monstr",
+    "job": "医疗",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/Mon3tr",
+    "poll": []
+  },
+  {
+    "no": 97,
+    "name": "瑕光",
+    "eng": "Blemishine",
+    "code": "KZ09",
+    "id": "char_423_blemsh",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%91%95%E5%85%89",
+    "poll": []
+  },
+  {
+    "no": 98,
+    "name": "年",
+    "eng": "Nian",
+    "code": "NM01",
+    "id": "char_2014_nian",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B9%B4",
+    "poll": []
+  },
+  {
+    "no": 99,
+    "name": "斥罪",
+    "eng": "Penance",
+    "code": "SR35",
+    "id": "char_4065_judge",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%96%A5%E7%BD%AA",
+    "poll": []
+  },
+  {
+    "no": 100,
+    "name": "森蚺",
+    "eng": "Eunectes",
+    "code": "SG03",
+    "id": "char_416_zumama",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%A3%AE%E8%9A%BA",
+    "poll": []
+  },
+  {
+    "no": 101,
+    "name": "号角",
+    "eng": "Horn",
+    "code": "VC16",
+    "id": "char_4039_horn",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%8F%B7%E8%A7%92",
+    "poll": []
+  },
+  {
+    "no": 102,
+    "name": "杰西卡",
+    "eng": "Jessica",
+    "code": "BS03",
+    "id": "char_235_jesica",
+    "job": "狙击",
+    "star": 4,
+    "alt": [
+      {
+        "name": "涤火杰西卡",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%9D%B0%E8%A5%BF%E5%8D%A1",
+    "poll": []
+  },
+  {
+    "no": 103,
+    "name": "信仰搅拌机",
+    "eng": "Sankta Miksaparato",
+    "code": "LT32",
+    "id": "char_4194_rmixer",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BF%A1%E4%BB%B0%E6%90%85%E6%8B%8C%E6%9C%BA",
+    "poll": []
+  },
+  {
+    "no": 104,
+    "name": "机械师",
+    "eng": "Mechanist",
+    "code": "RE21",
+    "id": "char_4230_mcnist",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%9C%BA%E6%A2%B0%E5%B8%88",
+    "poll": []
+  },
+  {
+    "no": 105,
+    "name": "余",
+    "eng": "Yu",
+    "code": "NM06",
+    "id": "char_2026_yu",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BD%99",
+    "poll": []
+  },
+  {
+    "no": 106,
+    "name": "珊比",
+    "eng": "Thumpy",
+    "code": "RB19",
+    "id": "char_4235_thumpy",
+    "job": "重装",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E7%8F%8A%E6%AF%94",
+    "poll": []
+  },
+  {
+    "no": 107,
+    "name": "山",
+    "eng": "Mountain",
+    "code": "CB05",
+    "id": "char_264_f12yin",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B1%B1",
+    "poll": []
+  },
+  {
+    "no": 108,
+    "name": "贝洛内",
+    "eng": "Bellone",
+    "code": "SR42",
+    "id": "char_4037_demetr",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%B4%9D%E6%B4%9B%E5%86%85",
+    "poll": []
+  },
+  {
+    "no": 109,
+    "name": "仇白",
+    "eng": "Qiubai",
+    "code": "YD20",
+    "id": "char_4082_qiubai",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BB%87%E7%99%BD",
+    "poll": []
+  },
+  {
+    "no": 110,
+    "name": "乌尔比安",
+    "eng": "Ulpianus",
+    "code": "AA00",
+    "id": "char_4145_ulpia",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%B9%8C%E5%B0%94%E6%AF%94%E5%AE%89",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 111,
+    "name": "佩佩",
+    "eng": "Pepe",
+    "code": "SG14",
+    "id": "char_4058_pepe",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E4%BD%A9%E4%BD%A9",
+    "poll": []
+  },
+  {
+    "no": 112,
+    "name": "艾丽妮",
+    "eng": "Irene",
+    "code": "II07",
+    "id": "char_4009_irene",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%89%BE%E4%B8%BD%E5%A6%AE",
+    "poll": []
+  },
+  {
+    "no": 113,
+    "name": "锏",
+    "eng": "Degenbrecher",
+    "code": "JC07",
+    "id": "char_4116_blkkgt",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%94%8F",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 114,
+    "name": "嘉维尔",
+    "eng": "Gavial",
+    "code": "IU07",
+    "id": "char_187_ccheal",
+    "job": "医疗",
+    "star": 4,
+    "alt": [
+      {
+        "name": "百炼嘉维尔",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%98%89%E7%BB%B4%E5%B0%94",
+    "poll": []
+  },
+  {
+    "no": 115,
+    "name": "薇薇安娜",
+    "eng": "Viviana",
+    "code": "LN11",
+    "id": "char_4098_vvana",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%96%87%E8%96%87%E5%AE%89%E5%A8%9C",
+    "poll": []
+  },
+  {
+    "no": 116,
+    "name": "赫拉格",
+    "eng": "Hellagur",
+    "code": "AZ01",
+    "id": "char_188_helage",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E8%B5%AB%E6%8B%89%E6%A0%BC",
+    "poll": []
+  },
+  {
+    "no": 117,
+    "name": "左乐",
+    "eng": "Zuo Le",
+    "code": "YD06",
+    "id": "char_4121_zuole",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B7%A6%E4%B9%90",
+    "poll": [
+      2
+    ]
+  },
+  {
+    "no": 118,
+    "name": "帕拉斯",
+    "eng": "Pallas",
+    "code": "MN04",
+    "id": "char_485_pallas",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%B8%95%E6%8B%89%E6%96%AF",
+    "poll": []
+  },
+  {
+    "no": 119,
+    "name": "止颂",
+    "eng": "Lessing",
+    "code": "LN07",
+    "id": "char_4011_lessng",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%AD%A2%E9%A2%82",
+    "poll": []
+  },
+  {
+    "no": 120,
+    "name": "隐德来希",
+    "eng": "Entelechia",
+    "code": "R169",
+    "id": "char_4010_etlchi",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E9%9A%90%E5%BE%B7%E6%9D%A5%E5%B8%8C",
+    "poll": []
+  },
+  {
+    "no": 121,
+    "name": "惊蛰",
+    "eng": "Leizi",
+    "code": "YD05",
+    "id": "char_306_leizi",
+    "job": "术师",
+    "star": 5,
+    "alt": [
+      {
+        "name": "司霆惊蛰",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E6%83%8A%E8%9B%B0",
+    "poll": []
+  },
+  {
+    "no": 122,
+    "name": "塔露拉",
+    "eng": "Talulah",
+    "code": "US00",
+    "id": "char_4247_oxi",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A1%94%E9%9C%B2%E6%8B%89",
+    "poll": []
+  },
+  {
+    "no": 123,
+    "name": "克莱门莎",
+    "eng": "Clementia",
+    "code": "AE01",
+    "id": "char_4231_clemnt",
+    "job": "近卫",
+    "star": 6,
+    "alt": [],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%85%8B%E8%8E%B1%E9%97%A8%E8%8E%8E",
+    "poll": []
+  },
+  {
+    "no": 124,
+    "name": "白面鸮",
+    "eng": "Ptilopsis",
+    "code": "RL04",
+    "id": "char_128_plosis",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%99%BD%E9%9D%A2%E9%B8%AE",
+    "poll": []
+  },
+  {
+    "no": 125,
+    "name": "红",
+    "eng": "Projekt Red",
+    "code": "SW01",
+    "id": "char_144_red",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%BA%A2",
+    "poll": []
+  },
+  {
+    "no": 126,
+    "name": "克洛丝",
+    "eng": "Kroos",
+    "code": "PA12",
+    "id": "char_124_kroos",
+    "job": "狙击",
+    "star": 3,
+    "alt": [
+      {
+        "name": "寒芒克洛丝",
+        "star": 5
+      }
+    ],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%85%8B%E6%B4%9B%E4%B8%9D",
+    "poll": []
+  },
+  {
+    "no": 127,
+    "name": "蓝毒",
+    "eng": "Blue Poison",
+    "code": "AA03",
+    "id": "char_129_bluep",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%93%9D%E6%AF%92",
+    "poll": []
+  },
+  {
+    "no": 128,
+    "name": "白金",
+    "eng": "Platinum",
+    "code": "KZ03",
+    "id": "char_204_platnm",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%99%BD%E9%87%91",
+    "poll": []
+  },
+  {
+    "no": 129,
+    "name": "灰喉",
+    "eng": "GreyThroat",
+    "code": "R110",
+    "id": "char_367_swllow",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%81%B0%E5%96%89",
+    "poll": []
+  },
+  {
+    "no": 130,
+    "name": "陨星",
+    "eng": "Meteorite",
+    "code": "ST03",
+    "id": "char_219_meteo",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%99%A8%E6%98%9F",
+    "poll": []
+  },
+  {
+    "no": 131,
+    "name": "羽毛笔",
+    "eng": "La Pluma",
+    "code": "BV13",
+    "id": "char_421_crow",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%BE%BD%E6%AF%9B%E7%AC%94",
+    "poll": [
+      1
+    ]
+  },
+  {
+    "no": 132,
+    "name": "星极",
+    "eng": "Astesia",
+    "code": "RR01",
+    "id": "char_274_astesi",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%98%9F%E6%9E%81",
+    "poll": []
+  },
+  {
+    "no": 133,
+    "name": "炎客",
+    "eng": "Flamebringer",
+    "code": "R137",
+    "id": "char_131_flameb",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%82%8E%E5%AE%A2",
+    "poll": []
+  },
+  {
+    "no": 134,
+    "name": "极境",
+    "eng": "Elysium",
+    "code": "R131",
+    "id": "char_401_elysm",
+    "job": "先锋",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%9E%81%E5%A2%83",
+    "poll": []
+  },
+  {
+    "no": 135,
+    "name": "真理",
+    "eng": "Истина",
+    "code": "USS2",
+    "id": "char_195_glassb",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%9C%9F%E7%90%86",
+    "poll": []
+  },
+  {
+    "no": 136,
+    "name": "烈夏",
+    "eng": "Лето",
+    "code": "USS5",
+    "id": "char_194_leto",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%83%88%E5%A4%8F",
+    "poll": []
+  },
+  {
+    "no": 137,
+    "name": "可颂",
+    "eng": "Croissant",
+    "code": "PL04",
+    "id": "char_201_moeshd",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%8F%AF%E9%A2%82",
+    "poll": []
+  },
+  {
+    "no": 138,
+    "name": "空",
+    "eng": "Sora",
+    "code": "PL05",
+    "id": "char_101_sora",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%A9%BA",
+    "poll": []
+  },
+  {
+    "no": 139,
+    "name": "槐琥",
+    "eng": "Waai Fu",
+    "code": "LM12",
+    "id": "char_243_waaifu",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%A7%90%E7%90%A5",
+    "poll": []
+  },
+  {
+    "no": 140,
+    "name": "雷蛇",
+    "eng": "Liskarm",
+    "code": "BS02",
+    "id": "char_107_liskam",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%9B%B7%E8%9B%87",
+    "poll": []
+  },
+  {
+    "no": 141,
+    "name": "芙兰卡",
+    "eng": "Franka",
+    "code": "BS01",
+    "id": "char_106_franka",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%8A%99%E5%85%B0%E5%8D%A1",
+    "poll": []
+  },
+  {
+    "no": 142,
+    "name": "梅尔",
+    "eng": "Mayer",
+    "code": "RL05",
+    "id": "char_242_otter",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%A2%85%E5%B0%94",
+    "poll": []
+  },
+  {
+    "no": 143,
+    "name": "锡兰",
+    "eng": "Ceylon",
+    "code": "SS01",
+    "id": "char_348_ceylon",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%94%A1%E5%85%B0",
+    "poll": []
+  },
+  {
+    "no": 144,
+    "name": "特米米",
+    "eng": "Tomimi",
+    "code": "SG05",
+    "id": "char_411_tomimi",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%89%B9%E7%B1%B3%E7%B1%B3",
+    "poll": []
+  },
+  {
+    "no": 145,
+    "name": "天火",
+    "eng": "Skyfire",
+    "code": "SK01",
+    "id": "char_166_skfire",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%A4%A9%E7%81%AB",
+    "poll": []
+  },
+  {
+    "no": 146,
+    "name": "亚叶",
+    "eng": "Folinic",
+    "code": "R133",
+    "id": "char_345_folnic",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E4%BA%9A%E5%8F%B6",
+    "poll": []
+  },
+  {
+    "no": 147,
+    "name": "蜜蜡",
+    "eng": "Beeswax",
+    "code": "R147",
+    "id": "char_344_beewax",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%9C%9C%E8%9C%A1",
+    "poll": []
+  },
+  {
+    "no": 148,
+    "name": "巫恋",
+    "eng": "Shamare",
+    "code": "R148",
+    "id": "char_254_vodfox",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%B7%AB%E6%81%8B",
+    "poll": []
+  },
+  {
+    "no": 149,
+    "name": "火神",
+    "eng": "Vulcan",
+    "code": "MN02",
+    "id": "char_163_hpsts",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%81%AB%E7%A5%9E",
+    "poll": []
+  },
+  {
+    "no": 150,
+    "name": "崖心",
+    "eng": "Cliffheart",
+    "code": "JC06",
+    "id": "char_173_slchan",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%B4%96%E5%BF%83",
+    "poll": []
+  },
+  {
+    "no": 151,
+    "name": "吽",
+    "eng": "Hung",
+    "code": "LM19",
+    "id": "char_226_hmau",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%90%BD",
+    "poll": []
+  },
+  {
+    "no": 152,
+    "name": "守林人",
+    "eng": "Firewatch",
+    "code": "ST01",
+    "id": "char_158_milu",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%AE%88%E6%9E%97%E4%BA%BA",
+    "poll": []
+  },
+  {
+    "no": 153,
+    "name": "普罗旺斯",
+    "eng": "Provence",
+    "code": "SR03",
+    "id": "char_145_prove",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%99%AE%E7%BD%97%E6%97%BA%E6%96%AF",
+    "poll": []
+  },
+  {
+    "no": 154,
+    "name": "安哲拉",
+    "eng": "Andreana",
+    "code": "II04",
+    "id": "char_218_cuttle",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%AE%89%E5%93%B2%E6%8B%89",
+    "poll": []
+  },
+  {
+    "no": 155,
+    "name": "卡夫卡",
+    "eng": "Kafka",
+    "code": "CB06",
+    "id": "char_214_kafka",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%8D%A1%E5%A4%AB%E5%8D%A1",
+    "poll": []
+  },
+  {
+    "no": 156,
+    "name": "见行者",
+    "eng": "Enforcer",
+    "code": "LT10",
+    "id": "char_4036_forcer",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%A7%81%E8%A1%8C%E8%80%85",
+    "poll": []
+  },
+  {
+    "no": 157,
+    "name": "暴行",
+    "eng": "Savage",
+    "code": "RB01",
+    "id": "char_230_savage",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%9A%B4%E8%A1%8C",
+    "poll": []
+  },
+  {
+    "no": 158,
+    "name": "狮蝎",
+    "eng": "Manticore",
+    "code": "SG01",
+    "id": "char_215_mantic",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%8B%AE%E8%9D%8E",
+    "poll": []
+  },
+  {
+    "no": 159,
+    "name": "食铁兽",
+    "eng": "FEater",
+    "code": "YD01",
+    "id": "char_241_panda",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%A3%9F%E9%93%81%E5%85%BD",
+    "poll": []
+  },
+  {
+    "no": 160,
+    "name": "砾",
+    "eng": "Gravel",
+    "code": "KZ04",
+    "id": "char_237_gravel",
+    "job": "特种",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E7%A0%BE",
+    "poll": []
+  },
+  {
+    "no": 161,
+    "name": "桃金娘",
+    "eng": "Myrtle",
+    "code": "R108",
+    "id": "char_151_myrtle",
+    "job": "先锋",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E6%A1%83%E9%87%91%E5%A8%98",
+    "poll": []
+  },
+  {
+    "no": 162,
+    "name": "古米",
+    "eng": "Гум",
+    "code": "USS3",
+    "id": "char_196_sunbr",
+    "job": "重装",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E5%8F%A4%E7%B1%B3",
+    "poll": []
+  },
+  {
+    "no": 163,
+    "name": "阿消",
+    "eng": "Shaw",
+    "code": "LM11",
+    "id": "char_277_sqrrel",
+    "job": "特种",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E9%98%BF%E6%B6%88",
+    "poll": []
+  },
+  {
+    "no": 164,
+    "name": "玫兰莎",
+    "eng": "Melantha",
+    "code": "PA41",
+    "id": "char_208_melan",
+    "job": "近卫",
+    "star": 3,
+    "alt": [],
+    "peak": 3,
+    "source": "https://prts.wiki/w/%E7%8E%AB%E5%85%B0%E8%8E%8E",
+    "poll": []
+  },
+  {
+    "no": 165,
+    "name": "斑点",
+    "eng": "Spot",
+    "code": "PA64",
+    "id": "char_284_spot",
+    "job": "重装",
+    "star": 3,
+    "alt": [],
+    "peak": 3,
+    "source": "https://prts.wiki/w/%E6%96%91%E7%82%B9",
+    "poll": []
+  },
+  {
+    "no": 166,
+    "name": "孑",
+    "eng": "Jaye",
+    "code": "LM14",
+    "id": "char_272_strong",
+    "job": "特种",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E5%AD%91",
+    "poll": []
+  },
+  {
+    "no": 167,
+    "name": "安赛尔",
+    "eng": "Ansel",
+    "code": "PA43",
+    "id": "char_212_ansel",
+    "job": "医疗",
+    "star": 3,
+    "alt": [],
+    "peak": 3,
+    "source": "https://prts.wiki/w/%E5%AE%89%E8%B5%9B%E5%B0%94",
+    "poll": []
+  },
+  {
+    "no": 168,
+    "name": "芬",
+    "eng": "Fang",
+    "code": "PA11",
+    "id": "char_123_fang",
+    "job": "先锋",
+    "star": 3,
+    "alt": [
+      {
+        "name": "历阵锐枪芬",
+        "star": 5
+      }
+    ],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%8A%AC",
+    "poll": []
+  },
+  {
+    "no": 169,
+    "name": "芙蓉",
+    "eng": "Hibiscus",
+    "code": "PA13",
+    "id": "char_120_hibisc",
+    "job": "医疗",
+    "star": 3,
+    "alt": [
+      {
+        "name": "濯尘芙蓉",
+        "star": 5
+      }
+    ],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%8A%99%E8%93%89",
+    "poll": []
+  },
+  {
+    "no": 170,
+    "name": "夜刀",
+    "eng": "Yato",
+    "code": "A41",
+    "id": "char_502_nblade",
+    "job": "先锋",
+    "star": 2,
+    "alt": [
+      {
+        "name": "麒麟R夜刀",
+        "star": 6
+      }
+    ],
+    "peak": 6,
+    "source": "https://prts.wiki/w/%E5%A4%9C%E5%88%80",
+    "poll": []
+  },
+  {
+    "no": 171,
+    "name": "黑角",
+    "eng": "Noir Corne",
+    "code": "A43",
+    "id": "char_500_noirc",
+    "job": "重装",
+    "star": 2,
+    "alt": [
+      {
+        "name": "火龙S黑角",
+        "star": 5
+      }
+    ],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%BB%91%E8%A7%92",
+    "poll": []
+  },
+  {
+    "no": 172,
+    "name": "讯使",
+    "eng": "Courier",
+    "code": "JC04",
+    "id": "char_198_blackd",
+    "job": "先锋",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E8%AE%AF%E4%BD%BF",
+    "poll": []
+  },
+  {
+    "no": 173,
+    "name": "蛇屠箱",
+    "eng": "Cuora",
+    "code": "IU05",
+    "id": "char_150_snakek",
+    "job": "重装",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E8%9B%87%E5%B1%A0%E7%AE%B1",
+    "poll": []
+  },
+  {
+    "no": 174,
+    "name": "角峰",
+    "eng": "Matterhorn",
+    "code": "JC03",
+    "id": "char_199_yak",
+    "job": "重装",
+    "star": 4,
+    "alt": [],
+    "peak": 4,
+    "source": "https://prts.wiki/w/%E8%A7%92%E5%B3%B0",
+    "poll": []
+  },
+  {
+    "no": 175,
+    "name": "格拉尼",
+    "eng": "Grani",
+    "code": "VC05",
+    "id": "char_220_grani",
+    "job": "先锋",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%A0%BC%E6%8B%89%E5%B0%BC",
+    "poll": []
+  },
+  {
+    "no": 176,
+    "name": "因陀罗",
+    "eng": "Indra",
+    "code": "GG03",
+    "id": "char_155_tiger",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%9B%A0%E9%99%80%E7%BD%97",
+    "poll": []
+  },
+  {
+    "no": 177,
+    "name": "断崖",
+    "eng": "Ayerscarpe",
+    "code": "RB04",
+    "id": "char_294_ayer",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%96%AD%E5%B4%96",
+    "poll": []
+  },
+  {
+    "no": 178,
+    "name": "柏喙",
+    "eng": "Bibeak",
+    "code": "R138",
+    "id": "char_252_bibeak",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%9F%8F%E5%96%99",
+    "poll": []
+  },
+  {
+    "no": 179,
+    "name": "铸铁",
+    "eng": "Sideroca",
+    "code": "R126",
+    "id": "char_333_sidero",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%93%B8%E9%93%81",
+    "poll": []
+  },
+  {
+    "no": 180,
+    "name": "海沫",
+    "eng": "Highmore",
+    "code": "II10",
+    "id": "char_4066_highmo",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%B5%B7%E6%B2%AB",
+    "poll": []
+  },
+  {
+    "no": 181,
+    "name": "龙舌兰",
+    "eng": "Tequila",
+    "code": "BV12",
+    "id": "char_486_takila",
+    "job": "近卫",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%BE%99%E8%88%8C%E5%85%B0",
+    "poll": []
+  },
+  {
+    "no": 182,
+    "name": "四月",
+    "eng": "April",
+    "code": "RB07",
+    "id": "char_365_aprl",
+    "job": "狙击",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%9B%9B%E6%9C%88",
+    "poll": []
+  },
+  {
+    "no": 183,
+    "name": "苦艾",
+    "eng": "Absinthe",
+    "code": "US11",
+    "id": "char_405_absin",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%8B%A6%E8%89%BE",
+    "poll": []
+  },
+  {
+    "no": 184,
+    "name": "莱恩哈特",
+    "eng": "Leonhardt",
+    "code": "RB03",
+    "id": "char_373_lionhd",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%8E%B1%E6%81%A9%E5%93%88%E7%89%B9",
+    "poll": []
+  },
+  {
+    "no": 185,
+    "name": "洛洛",
+    "eng": "Rockrock",
+    "code": "VC18",
+    "id": "char_4040_rockr",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%B4%9B%E6%B4%9B",
+    "poll": []
+  },
+  {
+    "no": 186,
+    "name": "爱丽丝",
+    "eng": "Iris",
+    "code": "VC12",
+    "id": "char_338_iris",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%88%B1%E4%B8%BD%E4%B8%9D",
+    "poll": []
+  },
+  {
+    "no": 187,
+    "name": "耶拉",
+    "eng": "Kjera",
+    "code": "JC00",
+    "id": "char_4013_kjera",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%80%B6%E6%8B%89",
+    "poll": []
+  },
+  {
+    "no": 188,
+    "name": "和弦",
+    "eng": "Harmonie",
+    "code": "DB03",
+    "id": "char_297_hamoni",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%92%8C%E5%BC%A6",
+    "poll": []
+  },
+  {
+    "no": 189,
+    "name": "戴菲恩",
+    "eng": "Delphine",
+    "code": "VC23",
+    "id": "char_4110_delphn",
+    "job": "术师",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%88%B4%E8%8F%B2%E6%81%A9",
+    "poll": []
+  },
+  {
+    "no": 190,
+    "name": "絮雨",
+    "eng": "Whisperain",
+    "code": "R163",
+    "id": "char_436_whispr",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%B5%AE%E9%9B%A8",
+    "poll": []
+  },
+  {
+    "no": 191,
+    "name": "桑葚",
+    "eng": "Mulberry",
+    "code": "YD03",
+    "id": "char_473_mberry",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%A1%91%E8%91%9A",
+    "poll": []
+  },
+  {
+    "no": 192,
+    "name": "蜜莓",
+    "eng": "Honeyberry",
+    "code": "RB06",
+    "id": "char_449_glider",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%9C%9C%E8%8E%93",
+    "poll": []
+  },
+  {
+    "no": 193,
+    "name": "图耶",
+    "eng": "Tuye",
+    "code": "SG08",
+    "id": "char_402_tuye",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%9B%BE%E8%80%B6",
+    "poll": []
+  },
+  {
+    "no": 194,
+    "name": "明椒",
+    "eng": "Paprika",
+    "code": "R175",
+    "id": "char_4071_peper",
+    "job": "医疗",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%98%8E%E6%A4%92",
+    "poll": []
+  },
+  {
+    "no": 195,
+    "name": "乌有",
+    "eng": "Mr.Nothing",
+    "code": "YD11",
+    "id": "char_455_nothin",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E4%B9%8C%E6%9C%89",
+    "poll": []
+  },
+  {
+    "no": 196,
+    "name": "拜松",
+    "eng": "Bison",
+    "code": "LM15",
+    "id": "char_325_bison",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%8B%9C%E6%9D%BE",
+    "poll": []
+  },
+  {
+    "no": 197,
+    "name": "石棉",
+    "eng": "Asbestos",
+    "code": "RB05",
+    "id": "char_378_asbest",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%9F%B3%E6%A3%89",
+    "poll": []
+  },
+  {
+    "no": 198,
+    "name": "车尔尼",
+    "eng": "Czerny",
+    "code": "LN06",
+    "id": "char_4047_pianst",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E8%BD%A6%E5%B0%94%E5%B0%BC",
+    "poll": []
+  },
+  {
+    "no": 199,
+    "name": "极光",
+    "eng": "Aurora",
+    "code": "JC09",
+    "id": "char_422_aurora",
+    "job": "重装",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%9E%81%E5%85%89",
+    "poll": []
+  },
+  {
+    "no": 200,
+    "name": "雪雉",
+    "eng": "Snowsant",
+    "code": "LM16",
+    "id": "char_383_snsant",
+    "job": "特种",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E9%9B%AA%E9%9B%89",
+    "poll": []
+  }
+]

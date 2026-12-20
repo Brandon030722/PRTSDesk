@@ -1,0 +1,67 @@
+[
+  {
+    "no": 201,
+    "name": "但书",
+    "eng": "Proviso",
+    "code": "KZ10",
+    "id": "char_4032_provs",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E4%BD%86%E4%B9%A6",
+    "poll": []
+  },
+  {
+    "no": 202,
+    "name": "海蒂",
+    "eng": "Heidi",
+    "code": "VC19",
+    "id": "char_4045_heidi",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%B5%B7%E8%92%82",
+    "poll": []
+  },
+  {
+    "no": 203,
+    "name": "稀音",
+    "eng": "Scene",
+    "code": "R162",
+    "id": "char_336_folivo",
+    "job": "辅助",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E7%A8%80%E9%9F%B3",
+    "poll": []
+  },
+  {
+    "no": 204,
+    "name": "夜半",
+    "eng": "Blacknight",
+    "code": "RB12",
+    "id": "char_476_blkngt",
+    "job": "先锋",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E5%A4%9C%E5%8D%8A",
+    "poll": []
+  },
+  {
+    "no": 205,
+    "name": "晓歌",
+    "eng": "Cantabile",
+    "code": "R143",
+    "id": "char_497_ctable",
+    "job": "先锋",
+    "star": 5,
+    "alt": [],
+    "peak": 5,
+    "source": "https://prts.wiki/w/%E6%99%93%E6%AD%8C",
+    "poll": []
+  }
+]

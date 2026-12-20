@@ -1,0 +1,59 @@
+.tourOpen{display:flex;align-items:center;gap:5px;color:#c1f7ff;border:1px solid #adf3ff35;padding:7px 10px;border-radius:14px;background:linear-gradient(145deg,#79e7ff1c,#5dc6ff08);font-size:13px;white-space:nowrap}
+.tourOpen:hover{background:#7ddcff2b}
+#tour{position:absolute;inset:0;overflow:hidden;isolation:isolate;z-index:40;border-radius:inherit;touch-action:none}
+#tourRing{position:absolute;pointer-events:none;border-radius:17px;border:2px solid #93faff;box-shadow:0 0 0 180vmax #020c1bb8,0 0 18px #48ebffae,inset 0 0 11px #70edff38}
+#tour.glide #tourRing,#tour.glide #tourCard{transition:top .29s var(--ease),left .29s var(--ease),width .29s var(--ease),height .29s var(--ease)}
+#tourCard{width:322px;padding:19px 21px 17px;position:absolute;border-radius:22px;background:radial-gradient(ellipse at 0 0,#28688685,transparent 65%),linear-gradient(140deg,#173753f7,#0a1a2ff7);border:1px solid #abe6ff56;box-shadow:inset 0 1px 1px #f7ffff30,0 20px 50px #0006;backdrop-filter:blur(23px)}
+.tourContact,.tourFoot,.tourFoot>div,.tourFoot button{display:flex;align-items:center;gap:10px}
+.tourContact>i{width:39px;height:39px;background:#163149 url(amiya-portrait.png) center 47%/cover;border:1px solid #97e8ff9c;border-radius:50%}
+.tourContact small{font-size:10px;letter-spacing:1.2px;color:#90eaf5;display:block;font-variant-numeric:tabular-nums}
+.tourContact strong{font-size:13px;font-weight:520;letter-spacing:.5px}
+#tourCard h3{font-size:19px;letter-spacing:.3px;margin:17px 0 8px}
+#tourCard p{font-size:14px;color:#d1e2ee;line-height:1.65;overflow-wrap:anywhere}
+.tourFoot{margin-top:17px}
+#tourCard button{font-size:13px;color:#bfd7e7;padding:6px;border-radius:10px}
+#tourCard button:hover{background-color:#fff2;color:white}
+#tourCard [data-tour=skip]{margin-left:auto}
+#tourCard [data-tour=next]{background:linear-gradient(150deg,#bcffff,#64dfef);padding:8px 13px;color:#062a3e;font-weight:650;gap:5px}
+.sendLine{margin-top:12px;gap:10px}
+.sendLine small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sendLine button{flex-shrink:0}
+.waitingReply{align-self:flex-start;color:var(--cyan)}
+@media(max-width:980px){.tools{gap:6px}.tourOpen{width:34px;height:34px;justify-content:center;padding:0}.tourOpen span{display:none}}
+@media(max-width:835px){#header .tools{gap:3px}#header .tools button{width:31px;height:31px}#header nav button{padding:0 7px}}
+@media(prefers-reduced-motion:reduce){#tour.glide #tourCard,#tour.glide #tourRing{transition:none}}
+.sheetGuide{margin-left:auto;margin-right:10px}
+#tourRing{pointer-events:auto;overflow:visible;background:transparent}
+#tourRing span{position:absolute;top:-23px;left:0;padding:2px 9px;border-radius:8px;background:#8cf8ff;color:#093146;font-size:11px;font-weight:650;white-space:nowrap}
+#tourRing.low span{top:100%}
+#tourRing.alignRight span{left:auto;right:0}
+#tourRing:hover{transform:none;border-color:white}
+#tourCard{width:318px;padding:15px 17px}
+#tourCard h3{margin:12px 0 6px}
+#tourCard .tourFoot{gap:3px;margin-top:12px}
+.tourFoot span{flex:1}
+#tourCard [data-tour=practice]{color:#9efaff;background:#79f6ff15;padding:7px 10px}
+#tourCard [data-tour=next]{padding:7px 12px}
+#tourCard.dense{padding:10px 14px}
+#tourCard.dense .tourContact strong,#tourCard.dense .tourContact i{display:none}
+#tourCard.dense h3{margin:3px 0}
+#tourCard.dense p{font-size:13px;line-height:1.5}
+#tourCard.dense .tourFoot{margin-top:6px}
+#tour:not([data-mode=guide]){background:#020e20bc;backdrop-filter:blur(5px)}
+#tour:not([data-mode=guide]) #tourRing{display:none}
+#tour:not([data-mode=guide]) #tourCard{width:min(470px,93%);padding:22px 24px;transition:none}
+.tourIndex{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+#tourCard .tourIndex button,#tourCard .tourOptions button{border:1px solid #9cdef233;background:#abdfff0a;text-align:left;padding:10px;color:#ebfaff}
+#tourCard .tourIndex button{display:flex;gap:8px;align-items:baseline}
+#tourCard .tourOptions button:hover,#tourCard .tourIndex button:hover{background:#62efff1e;border-color:#8ee9f58a}
+#tourCard .tourIndex small,#tourCard .tourRecap small{color:var(--cyan);font-variant-numeric:tabular-nums}
+#tourCard .tourQuote{margin:14px 0 18px;padding:14px;background:#89dbff10;color:white;border-radius:4px 16px 16px}
+#tourCard .tourResult{color:#8ff1ef;font-size:13px;margin-top:12px}
+.tourOptions{display:flex;gap:8px;flex-wrap:wrap}
+.tourFoot small{font-size:12px;color:#a1bdce}
+.tourRecap{margin:12px 0}
+.tourRecap p{display:flex;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;align-items:center}
+.tourRecap small{width:116px}
+.archiveApprove{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
+.archiveApprove p{font-size:13px;color:#ffdeb4;margin-bottom:8px}
+.sheet .dangerErase{color:#ffc4b9;border-color:#ffb9ac40}

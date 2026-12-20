@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' data: blob:; img-src data: blob:; font-src data:; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'">
+<title>博士值班室 · 桌角体验</title>
+<style>@@CSS@@</style></head><body>
+<div class="view" aria-hidden="true"></div>
+<header>
+<div class="mark"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 1 35 15 18 35 1 15Z" fill="none" stroke="#77f9ff" stroke-width=".9"/><path d="M18 5 30 15 18 17 6 15ZM6 17 16 20 18 31ZM29 17 20 20 18 31Z" fill="#dcfaff"/></svg><b>PRTS</b><i></i>博士值班室</div>
+<div class="meta"><span class="pulse"></span>离线体验<span class="light">刷新即重置</span>
+<button class="reset" data-action="reset" aria-label="重新体验" title="重新体验"><svg viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8.5 8.5 0 1 1 .7 6"/></svg></button></div>
+</header>
+<section id="welcome">
+  <div class="tags"><i></i>首席助理　阿米娅</div>
+  <h1 id="hello">博士，我在。</h1>
+  <p id="aside">您忙手边的事。我会把来信收好，一封也不落下。</p>
+  <button class="launch" data-action="open"><span id="cta">安排值班</span><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+</section>
+<div id="controls">
+  <button data-action="guest"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0m1-12h5m-2.5-2.5v5"/></svg>体验来访</button>
+  <i></i>
+  <button id="timejump" data-action="letter"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span>直接体验来信</span></button>
+  <i></i>
+  <button data-action="done"><svg viewBox="0 0 24 24"><path d="M4 12h14m-6-6 6 6-6 6m8-13v14"/></svg>跳到交班</button>
+</div>
+<iframe id="loftView" title="桌角办公室" hidden></iframe>
+<div id="radioArea"><iframe id="radioView" title="桌角长耳终端"></iframe></div>
+<section id="slip" hidden aria-live="polite"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="10"/><path d="m5 10 6-5 6 5v6H5Zm0 0 6 3 6-3"/></svg><div><strong></strong><span></span></div></section>
+<section id="quick" hidden></section>
+<div class="shade" id="drawer" hidden><iframe title="博士值班台" id="deskView"></iframe></div>
+<div id="speak" role="status"></div>
+<script>@@BASE@@</script>
+<script>@@APP@@</script>
+</body></html>

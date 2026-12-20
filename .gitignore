@@ -1,0 +1,15 @@
+.DS_Store
+.env*
+*.app/
+*.zip
+*.log
+node_modules/
+__pycache__/
+Product/Build/
+Product/Review/
+Product/UI/catalog.js
+博士值班室 · 桌角体验.html
+duty.json
+previous.json
+*.key
+*.pem

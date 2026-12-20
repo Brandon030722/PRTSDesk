@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 178" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <defs>
+    <linearGradient id="clasp" x1=".2" y1=".1" x2=".82" y2=".95">
+      <stop stop-color="#fff"/><stop offset=".25" stop-color="#b9e8ff"/><stop offset=".42" stop-color="#627e9e"/><stop offset=".68" stop-color="#d7efff"/><stop offset="1" stop-color="#45648e"/>
+    </linearGradient>
+    <linearGradient id="facet" x1=".46" y1=".1" x2=".85" y2=".85">
+      <stop stop-color="#c6ffff"/><stop offset=".32" stop-color="#30fbff"/><stop offset=".65" stop-color="#008dee"/><stop offset="1" stop-color="#13377c"/>
+    </linearGradient>
+    <radialGradient id="aura"><stop stop-color="#50ebff" stop-opacity=".68"/><stop offset="1" stop-color="#3fcbff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g class="relay">
+    <circle cx="82" cy="103" r="58" fill="#122639" stroke="#5484a6" stroke-width="2"/>
+    <circle cx="82" cy="103" r="52" fill="url(#aura)" opacity=".46"/>
+    <path d="M19 103h12m102 0h12M82 40v13m0 101v12" stroke="#78eeff" stroke-width="2"/>
+    <g id="dial" stroke-width="4">
+      <path d="M41 95A42 42 0 0 1 91 62M123 111A42 42 0 0 1 73 144" stroke="#68ecff"/>
+      <path d="M40 109L42 117M122 96L120 89" stroke="#ffd58e"/>
+    </g>
+    <path d="M82 70L109 103L82 136L55 103Z" stroke="#79eeff" stroke-width="2"/>
+    <path d="M82 81L99 103L82 125L65 103Z" fill="url(#facet)"/>
+    <path d="M82 81V125L65 103Z" fill="#e7ffff" opacity=".76"/>
+  </g>
+  <g class="pin">
+    <path d="M59 155L82 149L105 155L90 165H74Z" fill="#10243e" stroke="#587b9a" stroke-width="1.5"/>
+    <g id="gem">
+      <circle id="glow" cx="82" cy="158" r="25" fill="url(#aura)" opacity=".32"/>
+      <path d="M82 145L94 155L82 171L70 155Z" stroke="#10182e" stroke-width="6" fill="#172c4c"/>
+      <path d="M82 145L94 155L82 171L70 155Z" stroke="url(#clasp)" stroke-width="3"/>
+      <path d="M82 148L91 155L82 167L73 155Z" fill="url(#facet)"/>
+      <path d="M82 157L91 155L82 167Z" fill="#1176bc"/>
+      <path d="M73 155L82 148L91 155L82 157Z" fill="#d7ffff"/>
+      <path d="M75 156L82 164L82 157Z" fill="#4bfaff"/>
+    </g>
+  </g>
+</svg>
