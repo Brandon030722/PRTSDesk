@@ -310,40 +310,108 @@ final class Link {
     raw.replacingOccurrences(of: #"[\x00-\x09\x0B-\x1F\x7F]"#, with: "", options: .regularExpression)
       .trimmingCharacters(in: .whitespacesAndNewlines)
   }
+  private static func replyDeferredImage(_ reply: String) -> Bool {
+    let nowSending = #"(?:发您了|发给你了|发你了|发过去了|刚拍的|刚拍了一张|现在就拍一张|喏，|给您拍好了|已经拍好了|画好了|把今天拍的那几张发[您你])"#
+    if reply.range(of: nowSending, options: .regularExpression) != nil { return false }
+    let deferred = #"(?:没拍|没带相机|拍不了|发不了|看不清|太黑了拍不出|画不出来|改天|下次|过两天|回头|等我到了|还没去拍|还没拍|没去拍|得过去才能拍|拍好了再发|拍好发|以后再拍|之后再拍|明天再拍|忙完再拍|等它再开|再留意拍|手边没有照片|没留照片|照片删了|现在不在.{0,8}呢)"#
+    return reply.range(of: deferred, options: .regularExpression) != nil
+  }
   private static func shouldAutoImagine(query: String, reply: String) -> Bool {
-    let refusal = #"(?:没拍|没带相机|拍不了|发不了|看不清|太黑了拍不出|画不出来|改天再拍|下次再拍|手边没有照片|没留照片|照片删了)"#
-    if reply.range(of: refusal, options: .regularExpression) != nil { return false }
-    let askPattern = #"(?:发我看看|给我看看|发来看看|拍给我|拍张|拍一张|发张图|发张照|发照片|发过来看看|画给我|画一张|把.{1,10}发(?:我|给|过来))"#
-    let sendPattern = #"(?:发您|发给你|发你|发过去了|拍的那几张|拍了几张|刚拍|给您拍|给你拍|拍了一张|画好了|画了一张|给您看看|给你看看|传给您|传给你)"#
-    if query.range(of: askPattern, options: .regularExpression) != nil { return true }
-    if reply.range(of: sendPattern, options: .regularExpression) != nil { return true }
+    if replyDeferredImage(reply) { return false }
+    let strongSend = #"(?:发您了|发给你了|发你了|发过去了|现在就拍一张|刚拍的|刚拍了一张|画好了|画了一张|这张.{0,6}给[您你]看|把今天拍的那几张发[您你]|喏，)"#
+    if reply.range(of: strongSend, options: .regularExpression) != nil { return true }
+    let askNow = #"(?:发我看看|给我看看|发来看看|拍给我|发张图|发张照|发照片|发张自拍|发过来看看|画给我|画一张|把.{1,10}发(?:我|给|过来))"#
+    let agreeSend = #"(?:发[您你]|发过去|拍一张|给[您你]看|给你拍|给您拍|现在就拍)"#
+    if query.range(of: askNow, options: .regularExpression) != nil,
+      reply.range(of: agreeSend, options: .regularExpression) != nil
+    {
+      return true
+    }
     return false
   }
-  private static func buildRichPromptFallback(context: String, query: String, reply: String, seed: String) -> String {
-    var who = ""
-    if let obj = object(context), let sender = obj["发信人"] as? String { who = sender }
+  private static func involvesOperator(
+    query: String, reply: String, prompt: String, name: String, eng: String
+  ) -> Bool {
+    let askSelf = #"(?:自拍|看你|想看你|看看你|你长什么样|拍张你|拍一张你|你的照片|合影|合个影|拍自己|你现在的样子|只看你|只想看你)"#
+    if query.range(of: askSelf, options: .regularExpression) != nil { return true }
+    if !name.isEmpty && prompt.contains(name) { return true }
+    if !eng.isEmpty && prompt.localizedCaseInsensitiveContains(eng) { return true }
+    let personWords = #"(?:自拍|出镜|半身像|半身照|少女|少年|女孩|男孩|青年|女子|男子|人像|人物|立绘|看着镜头|对着镜头|微笑着|干员本人)"#
+    if prompt.range(of: personWords, options: .regularExpression) != nil { return true }
+    let replySelf = #"(?:别指望我笑|刚拍的自拍|我自己拍了一张)"#
+    if reply.range(of: replySelf, options: .regularExpression) != nil { return true }
+    return false
+  }
+  private static func anchorCharacterPrompt(
+    _ prompt: String, name: String, eng: String, hasRef: Bool
+  ) -> String {
+    var text = prompt
+      .replacingOccurrences(of: "写实摄影", with: "二次元动漫游戏插画")
+      .replacingOccurrences(of: "真实摄影", with: "二次元动漫游戏插画")
+      .replacingOccurrences(of: "胶片摄影", with: "细腻二次元插画")
+      .replacingOccurrences(of: "真人", with: "二次元动漫角色")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let idTag = eng.isEmpty ? "《明日方舟》(Arknights) 干员 \(name)" : "《明日方舟》(Arknights) 干员 \(name) (\(eng))"
+    let needsHeader = !text.localizedCaseInsensitiveContains("Arknights") || (!eng.isEmpty && !text.localizedCaseInsensitiveContains(eng))
+    if needsHeader {
+      let refCue = hasRef
+        ? "严格参考所附官方角色头像，保持完全一致的脸型五官、发色与长短发型（含呆毛/刘海/发卷）、种族耳角光环特征、瞳色与官方立绘经典服饰风格，"
+        : "严格还原该干员在《明日方舟》官方立绘中的发色、长短发型、种族耳角尾光环特征、瞳色与经典标志性服饰，"
+      text = "\(idTag)，纯正二次元动漫游戏精绘 CG 插画风格（2D anime game illustration, NOT realistic photo, NOT cosplay），\(refCue)\(text)"
+    } else if hasRef && !text.contains("参考") {
+      text = "严格参考所附官方角色头像保持同一角色外观与 2D 二次元立绘画风；" + text
+    }
+    return text.count <= 1150 ? text : String(text.prefix(1150))
+  }
+  private static func buildRichPromptFallback(
+    context: String, query: String, reply: String, seed: String,
+    opName: String, opEng: String, isCharacter: Bool, hasRef: Bool
+  ) -> String {
     let core = !seed.isEmpty ? seed : (!reply.isEmpty ? reply : query)
-    let sceneHint = !who.isEmpty ? "由罗德岛干员\(who)随手拍摄或记录的视角，" : "自然日常的随手记录视角，"
-    return "\(sceneHint)画面核心呈现：\(core)。精细刻画主体形态、自然色彩层次与表面材质细节；前景带有轻微自然虚化，中景主体清晰立体，背景交代真实的环境氛围与远景层次。采用自然柔和的电影级光线，光影过渡细腻、色温通透真实，手持微距或自然平视构图，浅景深质感，高细节细腻写实摄影与动漫电影光影美学融合，画面纯净无文字、无水印、无对话框、无边框。"
+    if isCharacter && !opName.isEmpty {
+      let raw = "画面呈现干员日常近景自拍/半身照，结合当前语境：\(core)。自然柔和的上半身构图，人物微笑望向镜头，神态细腻灵动；室内温暖自然光线洒在发丝与衣领细节上，背景是柔和虚化的罗德岛舱室或日常环境，画面纯净无文字、无水印、无对话框。"
+      return anchorCharacterPrompt(raw, name: opName, eng: opEng, hasRef: hasRef)
+    }
+    let sceneHint = !opName.isEmpty ? "由《明日方舟》罗德岛干员\(opName)随手拍摄的第一人称风景/静物照片，" : "自然日常的随手抓拍视角，"
+    return "\(sceneHint)画面核心呈现：\(core)。精细刻画主体形态、自然色彩层次与表面材质细节；前景带有轻微自然虚化，中景主体清晰立体，背景交代真实的环境氛围与远景层次，画面中不出现无关路人。采用自然柔和的电影级光线，光影过渡细腻、色温通透，高细节细腻画面，纯净无文字、无水印、无对话框。"
   }
   private static func expandImagePrompt(
-    endpoint: URL, model: String, token: String, context: String, query: String, reply: String, seed: String
+    endpoint: URL, model: String, token: String, context: String, query: String, reply: String, seed: String,
+    opName: String, opEng: String, opBio: String, isCharacter: Bool, hasRef: Bool
   ) async -> String {
-    let fallback = buildRichPromptFallback(context: context, query: query, reply: reply, seed: seed)
+    let fallback = buildRichPromptFallback(
+      context: context, query: query, reply: reply, seed: seed,
+      opName: opName, opEng: opEng, isCharacter: isCharacter, hasRef: hasRef)
     guard !model.isEmpty else { return fallback }
-    let system = """
-      你是视觉美术与摄影提示词专家。请根据给定聊天语境与画面意图，直接写出一段 200～340 字的纯中文高质量绘画提示词，用于交给生图模型出图。
-      必须具体展开：
-      1. 核心主体细节（具体物品/花草/风景/物件的形态、配色、材质、纹理与疏密层次）；
-      2. 场景环境与前景/中景/背景空间层次（贴合对话中提到的地点与罗德岛/自然环境，不凭空捏造无关人物）；
-      3. 自然光线方向、时间段色温、高光与阴影细节、空气感；
-      4. 构图与镜头视角（如手持抓拍/浅景深特写/自然平视）、画面风格（清新电影感写实摄影或细腻二次元动画电影厚涂插画）。
-      严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
-      """
+    let system: String
+    if isCharacter {
+      let idTag = opEng.isEmpty ? "《明日方舟》(Arknights) 干员 \(opName)" : "《明日方舟》(Arknights) 干员 \(opName) (\(opEng))"
+      system = """
+        你是精通《明日方舟》(Arknights) 全干员官方立绘设定的资深二次元插画提示词专家。请根据给定干员身份与聊天语境，直接写出一段 220～360 字的纯中文高质量绘画提示词，用于交给生图模型出图。
+        必须严格遵守以下铁律：
+        1. 开头必须写明「\(idTag)，纯正二次元动漫游戏插画风格（2D anime game illustration, NOT realistic photo, NOT cosplay）」；\(hasRef ? "并明确要求严格参考所附官方角色头像，保持完全一致的脸型五官、发色与发型长度、呆毛/刘海、种族耳角光环特征与瞳色；" : "")
+        2. 必须准确还原 \(opName)\(opEng.isEmpty ? "" : " (\(opEng))") 在《明日方舟》中的官方立绘外貌细节：准确发色与头发长短（如长卷发/短发/马尾/呆毛）、标志性种族特征（如羊角垂耳/光环翅膀/兽耳尾巴等）、准确瞳色与气质神态、以及该干员最具辨识度的经典官方服饰配色与领饰细节——绝对禁止画成路人黑色冲锋衣/普通工装夹克，绝对禁止改错发长或画成真人 Cosplay！
+        3. 结合聊天语境设定自然的日常动作、上半身/中近景柔和构图（避免畸变手臂遮挡服饰）、背景环境（罗德岛舱室/观测窗/室外场景等）与通透的动漫电影光影。
+        4. 严禁出现写实摄影、真人、Cosplay 字样，严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
+        """
+    } else {
+      system = """
+        你是视觉美术与摄影提示词专家。请根据给定聊天语境与画面意图，直接写出一段 200～320 字的纯中文高质量绘画提示词，用于交给生图模型出图。
+        必须具体展开：
+        1. 核心主体细节（具体物品/花草/风景/物件的形态、配色、材质、纹理与疏密层次）；
+        2. 场景环境与前景/中景/背景空间层次（贴合对话中提到的地点与罗德岛/泰拉自然风貌，不出现无关路人）；
+        3. 自然光线方向、时间段色温、高光与阴影细节、空气感；
+        4. 构图与镜头视角（如手持随拍/浅景深微距特写/自然平视）与精致电影感视觉质感。
+        严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
+        """
+    }
     var brief = ""
+    if !opName.isEmpty {
+      brief += "角色：《明日方舟》(Arknights) 干员 \(opName)\(opEng.isEmpty ? "" : " (\(opEng))")\n"
+    }
+    if !opBio.isEmpty { brief += "身份简介：\(opBio)\n" }
     if let obj = object(context) {
-      if let s = obj["发信人"] as? String { brief += "拍摄/发图干员：\(s)\n" }
-      if let o = obj["原话"] as? String, !o.isEmpty { brief += "前情摘要：\(String(o.prefix(120)))\n" }
+      if let o = obj["原话"] as? String, !o.isEmpty { brief += "来信背景：\(String(o.prefix(120)))\n" }
     }
     if !query.isEmpty { brief += "博士刚说：\(query)\n" }
     if !reply.isEmpty { brief += "干员刚说：\(reply)\n" }
@@ -351,7 +419,7 @@ final class Link {
     var body: Map = [
       "model": model,
       "stream": false,
-      "max_tokens": 520,
+      "max_tokens": 560,
       "messages": [
         ["role": "system", "content": system],
         ["role": "user", "content": brief],
@@ -360,12 +428,12 @@ final class Link {
     if model.lowercased() == "qwen4-max" { body["enable_thinking"] = false }
     var req = URLRequest(url: endpoint)
     req.httpMethod = "POST"
-    req.timeoutInterval = 22
+    req.timeoutInterval = 24
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
     guard let payload = try? JSONSerialization.data(withJSONObject: body) else { return fallback }
     req.httpBody = payload
-    guard let (data, http) = try? await ChunkedHTTP.run(req, maxBytes: 65_536, timeout: 22, redirect: .deny),
+    guard let (data, http) = try? await ChunkedHTTP.run(req, maxBytes: 65_536, timeout: 24, redirect: .deny),
       (200...299).contains(http.statusCode),
       let json = try? JSONSerialization.jsonObject(with: data) as? Map,
       let choices = json["choices"] as? [Map],
@@ -380,10 +448,13 @@ final class Link {
     text = text.replacingOccurrences(of: #"(?is)<(think|thinking|reasoning)>.*?</\1>"#, with: "", options: .regularExpression)
       .replacingOccurrences(of: #"[\x00-\x1f\x7f]+"#, with: " ", options: .regularExpression)
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    guard text.count >= 40, !text.contains("```"), token.isEmpty || !text.contains(token) else {
+    guard text.count >= 50, !text.contains("```"), token.isEmpty || !text.contains(token) else {
       return fallback
     }
-    return text.count <= 900 ? text : String(text.prefix(900))
+    if isCharacter && !opName.isEmpty {
+      return anchorCharacterPrompt(text, name: opName, eng: opEng, hasRef: hasRef)
+    }
+    return text.count <= 950 ? text : String(text.prefix(950))
   }
   private func persist(_ conf: ServiceSettings) throws {
     try JSONEncoder().encode(conf).write(to: location, options: .atomic)
@@ -807,16 +878,45 @@ final class Link {
             if let memory = memory {value["memory"] = memory}
             var genCommittedID: String?
             var imgNotice = ""
+            let deferred = Self.replyDeferredImage(answer)
             let autoIntent = Self.shouldAutoImagine(query: q, reply: answer)
-            if !currentImgModel.isEmpty, (imagePrompt != nil || autoIntent) {
+            let wantsImage = !deferred && (imagePrompt != nil || autoIntent)
+            if !currentImgModel.isEmpty, wantsImage {
               feedback("", kind: "imagining")
+              let metaRaw = store.js("operatorMeta", [id])?.toString() ?? ""
+              let meta = object(metaRaw) ?? [:]
+              let opName = string(meta["name"])
+              let opEng = string(meta["eng"])
+              let opBio = string(meta["bio"])
+              let opSlot = (meta["slot"] as? Int) ?? -1
               var finalPrompt = imagePrompt ?? ""
-              if finalPrompt.isEmpty || (!self.simulated && finalPrompt.count < 75) {
+              let isCharacter = Self.involvesOperator(
+                query: q, reply: answer, prompt: finalPrompt, name: opName, eng: opEng)
+              let portraitPNG: Data? = isCharacter
+                ? MediaVault.cropOperatorPortraitPNG(slot: opSlot, pages: store.resources)
+                : nil
+              let needsCharRefine = isCharacter && (
+                finalPrompt.count < 110
+                || !finalPrompt.localizedCaseInsensitiveContains("Arknights")
+                || (!opEng.isEmpty && !finalPrompt.localizedCaseInsensitiveContains(opEng))
+                || finalPrompt.contains("写实摄影")
+                || finalPrompt.contains("真人")
+              )
+              if finalPrompt.isEmpty || (!self.simulated && (finalPrompt.count < 80 || needsCharRefine)) {
                 let expanded = await Self.expandImagePrompt(
                   endpoint: endpoint, model: self.stored.model, token: key,
-                  context: request.context, query: q, reply: answer, seed: finalPrompt)
+                  context: request.context, query: q, reply: answer, seed: finalPrompt,
+                  opName: opName, opEng: opEng, opBio: opBio,
+                  isCharacter: isCharacter, hasRef: portraitPNG != nil)
                 if store.js("allowedStory", [id, expanded])?.toBool() == true {
                   finalPrompt = expanded
+                }
+              }
+              if isCharacter && !opName.isEmpty && !finalPrompt.isEmpty {
+                let anchored = Self.anchorCharacterPrompt(
+                  finalPrompt, name: opName, eng: opEng, hasRef: portraitPNG != nil)
+                if store.js("allowedStory", [id, anchored])?.toBool() == true {
+                  finalPrompt = anchored
                 }
               }
               if !finalPrompt.isEmpty, store.js("allowedStory", [id, finalPrompt])?.toBool() == true {
@@ -831,7 +931,8 @@ final class Link {
                   do {
                     let genReq = ImageGenRequest(
                       chatEndpoint: imgEndpoint, model: currentImgModel, token: imgToken,
-                      prompt: finalPrompt, referenceDataURL: nil, simulated: self.simulated)
+                      prompt: finalPrompt, referenceDataURL: nil,
+                      referenceImagePNG: portraitPNG, simulated: self.simulated)
                     let (rawBytes, _) = try await genReq.run()
                     let savedGen = try media.saveGenerated(rawBytes)
                     genCommittedID = savedGen.id
@@ -1024,20 +1125,41 @@ final class Link {
           fail("无法保存请求次数，草稿已保留。")
           return
         }
+        let metaRaw = store.js("operatorMeta", [id])?.toString() ?? ""
+        let meta = object(metaRaw) ?? [:]
+        let opName = string(meta["name"])
+        let opEng = string(meta["eng"])
+        let opBio = string(meta["bio"])
+        let opSlot = (meta["slot"] as? Int) ?? -1
+        let isCharacter = Self.involvesOperator(
+          query: prompt, reply: "", prompt: prompt, name: opName, eng: opEng)
+        let portraitPNG: Data? = (!hasRef && isCharacter)
+          ? MediaVault.cropOperatorPortraitPNG(slot: opSlot, pages: store.resources)
+          : nil
         var finalPrompt = prompt
-        if !self.simulated && prompt.count < 85 && !self.stored.model.isEmpty {
+        if !self.simulated && (prompt.count < 95 || isCharacter) && !self.stored.model.isEmpty {
           let ctxRaw = store.js("prepareStory", [id, prompt, expected, hasRef, true])?.toString() ?? ""
           let ctxStr = (object(ctxRaw)?["context"] as? String) ?? ""
           let expanded = await Self.expandImagePrompt(
             endpoint: endpoint, model: self.stored.model, token: key,
-            context: ctxStr, query: prompt, reply: "", seed: prompt)
+            context: ctxStr, query: prompt, reply: "", seed: prompt,
+            opName: opName, opEng: opEng, opBio: opBio,
+            isCharacter: isCharacter, hasRef: hasRef || portraitPNG != nil)
           if store.js("allowedStory", [id, expanded])?.toBool() == true {
             finalPrompt = expanded
           }
         }
+        if isCharacter && !opName.isEmpty {
+          let anchored = Self.anchorCharacterPrompt(
+            finalPrompt, name: opName, eng: opEng, hasRef: hasRef || portraitPNG != nil)
+          if store.js("allowedStory", [id, anchored])?.toBool() == true {
+            finalPrompt = anchored
+          }
+        }
         let genReq = ImageGenRequest(
           chatEndpoint: imgEndpoint, model: currentImgModel, token: imgToken,
-          prompt: finalPrompt, referenceDataURL: refDataURL, simulated: self.simulated)
+          prompt: finalPrompt, referenceDataURL: refDataURL,
+          referenceImagePNG: portraitPNG, simulated: self.simulated)
         do {
           let (rawBytes, _) = try await genReq.run()
           guard store.js("prepareStory", [id, prompt, expected, hasRef])?.toString().isEmpty == false

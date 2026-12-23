@@ -4,7 +4,7 @@
 
 **macOS 14+ · Apple 芯片 · 中文界面 · 默认离线**
 
-[下载 v1.6.0](https://github.com/Brandon030722/PRTSDesk/releases/tag/v1.6.0)　·　[上手指南](docs/guide.md)　·　[改动记录](CHANGELOG.md)　·　[MITNC-1.0 协议](LICENSE)
+[下载 v1.6.1](https://github.com/Brandon030722/PRTSDesk/releases/tag/v1.6.1)　·　[上手指南](docs/guide.md)　·　[改动记录](CHANGELOG.md)　·　[MITNC-1.0 协议](LICENSE)
 
 ![五时段罗德岛博士办公室](docs/home-5-periods.jpg)
 

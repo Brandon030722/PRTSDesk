@@ -202,6 +202,47 @@ final class MediaVault {
     pb.clearContents()
     return pb.writeObjects([image])
   }
+
+  static func cropOperatorPortraitPNG(slot: Int, pages: URL) -> Data? {
+    guard slot >= 0 else { return nil }
+    let targetCG: CGImage
+    if slot == 0 {
+      let url = pages.appendingPathComponent("amiya-portrait.png")
+      guard let img = NSImage(contentsOf: url),
+        let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil)
+      else { return nil }
+      targetCG = cg
+    } else {
+      let n = slot - 1
+      let sheet = n / 36
+      let cell = n % 36
+      let rows = sheet == 5 ? 4 : 6
+      guard sheet >= 0 && sheet <= 5 else { return nil }
+      let url = pages.appendingPathComponent("contacts\(sheet).png")
+      guard let img = NSImage(contentsOf: url),
+        let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil)
+      else { return nil }
+      let col = cell % 6
+      let row = cell / 6
+      let cellW = CGFloat(cg.width) / 6.0
+      let cellH = CGFloat(cg.height) / CGFloat(rows)
+      let rect = CGRect(
+        x: floor(CGFloat(col) * cellW), y: floor(CGFloat(row) * cellH),
+        width: floor(cellW), height: floor(cellH))
+      guard let cropped = cg.cropping(to: rect) else { return nil }
+      targetCG = cropped
+    }
+    let outSize = 512
+    guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+      let ctx = CGContext(
+        data: nil, width: outSize, height: outSize, bitsPerComponent: 8, bytesPerRow: 0,
+        space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    ctx.interpolationQuality = .high
+    ctx.draw(targetCG, in: CGRect(x: 0, y: 0, width: outSize, height: outSize))
+    guard let scaled = ctx.makeImage() else { return nil }
+    return NSBitmapImageRep(cgImage: scaled).representation(using: .png, properties: [:])
+  }
 }
 
 final class MediaSchemeHandler: NSObject, WKURLSchemeHandler {
@@ -376,6 +417,7 @@ struct ImageGenRequest {
   let token: String
   let prompt: String
   let referenceDataURL: String?
+  var referenceImagePNG: Data? = nil
   let simulated: Bool
 
   static func imagesEndpoint(from baseEndpoint: URL) -> URL? {
@@ -386,10 +428,31 @@ struct ImageGenRequest {
     if c.path.hasSuffix("/images/generations") || c.path.hasSuffix("/multimodal-generation/generation") {
       return c.url
     }
+    if c.path.hasSuffix("/images/edits") {
+      c.path = String(c.path.dropLast("/images/edits".count)) + "/images/generations"
+      return c.url
+    }
     if c.path.hasSuffix("/chat/completions") {
       c.path = String(c.path.dropLast("/chat/completions".count)) + "/images/generations"
     } else {
       c.path += "/images/generations"
+    }
+    return c.url
+  }
+
+  static func editsEndpoint(from baseEndpoint: URL) -> URL? {
+    guard var c = URLComponents(url: baseEndpoint, resolvingAgainstBaseURL: false) else {
+      return nil
+    }
+    while c.path.hasSuffix("/") { c.path.removeLast() }
+    if c.path.hasSuffix("/multimodal-generation/generation") { return nil }
+    if c.path.hasSuffix("/images/edits") { return c.url }
+    if c.path.hasSuffix("/images/generations") {
+      c.path = String(c.path.dropLast("/images/generations".count)) + "/images/edits"
+    } else if c.path.hasSuffix("/chat/completions") {
+      c.path = String(c.path.dropLast("/chat/completions".count)) + "/images/edits"
+    } else {
+      c.path += "/images/edits"
     }
     return c.url
   }
@@ -499,30 +562,95 @@ struct ImageGenRequest {
     return raw.count <= 180 ? raw : String(raw.prefix(180)) + "…"
   }
 
+  private func postMultipartEdit(_ url: URL, imagePNG: Data) async throws -> (Data, HTTPURLResponse) {
+    let boundary = "PRTSDesk-\(UUID().uuidString.replacingOccurrences(of: "-", with: ""))"
+    var body = Data()
+    func addField(_ name: String, _ value: String) {
+      body.append(Data("--\(boundary)\r\n".utf8))
+      body.append(Data("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n".utf8))
+      body.append(Data("\(value)\r\n".utf8))
+    }
+    addField("model", model)
+    addField("prompt", prompt)
+    addField("n", "1")
+    addField("size", "1024x1024")
+    body.append(Data("--\(boundary)\r\n".utf8))
+    body.append(Data("Content-Disposition: form-data; name=\"image\"; filename=\"reference.png\"\r\n".utf8))
+    body.append(Data("Content-Type: image/png\r\n\r\n".utf8))
+    body.append(imagePNG)
+    body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+
+    var req = URLRequest(url: url)
+    req.httpMethod = "POST"
+    req.timeoutInterval = 110
+    req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+    if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+    req.httpBody = body
+    return try await ChunkedHTTP.run(
+      req, maxBytes: 32 * 1024 * 1024, timeout: 110, redirect: .deny)
+  }
+
+  private func effectiveReferenceDataURL() -> String? {
+    if let ref = referenceDataURL, !ref.isEmpty { return ref }
+    if let png = referenceImagePNG, !png.isEmpty {
+      return "data:image/png;base64," + png.base64EncodedString()
+    }
+    return nil
+  }
+
+  private func effectiveReferencePNG() -> Data? {
+    if let png = referenceImagePNG, !png.isEmpty { return png }
+    if let ref = referenceDataURL, let raw = Self.decodeBase64Image(ref),
+      let img = NSImage(data: raw), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    {
+      return NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
+    }
+    return nil
+  }
+
   func run() async throws -> (Data, String) {
     guard let endpoint = Self.imagesEndpoint(from: chatEndpoint) else {
       throw LinkError.unavailable
     }
-    var (data, http): (Data, HTTPURLResponse)
-    if endpoint.path.hasSuffix("/multimodal-generation/generation") {
-      var parts: [Map] = []
-      if let ref = referenceDataURL { parts.append(["image": ref]) }
-      parts.append(["text": prompt])
-      let nativeBody: Map = [
-        "model": model,
-        "input": ["messages": [["role": "user", "content": parts]]],
-        "parameters": ["size": "1024*1024", "watermark": false],
-      ]
-      (data, http) = try await postJSON(endpoint, body: nativeBody)
-    } else {
-      var payload: Map = [
-        "model": model,
-        "prompt": prompt,
-        "n": 1,
-        "size": "1024x1024",
-      ]
-      if let ref = referenceDataURL { payload["image"] = [ref] }
-      (data, http) = try await postJSON(endpoint, body: payload)
+    let refDataURL = effectiveReferenceDataURL()
+    let refPNG = effectiveReferencePNG()
+    var data = Data()
+    var http = HTTPURLResponse(url: endpoint, statusCode: 0, httpVersion: nil, headerFields: nil)!
+
+    // When a reference image (e.g. operator official portrait or user attachment) is provided on OpenAI-compatible hosts,
+    // try standard /images/edits (multipart/form-data) first for faithful character consistency; fall back seamlessly if unsupported.
+    if let png = refPNG, !endpoint.path.hasSuffix("/multimodal-generation/generation"),
+      Self.dashscopeNativeEndpoint(from: chatEndpoint) == nil,
+      let editsURL = Self.editsEndpoint(from: chatEndpoint)
+    {
+      if let editRes = try? await postMultipartEdit(editsURL, imagePNG: png),
+        (200...299).contains(editRes.1.statusCode)
+      {
+        data = editRes.0
+        http = editRes.1
+      }
+    }
+
+    if !(200...299).contains(http.statusCode) {
+      if endpoint.path.hasSuffix("/multimodal-generation/generation") {
+        var parts: [Map] = []
+        if let ref = refDataURL { parts.append(["image": ref]) }
+        parts.append(["text": prompt])
+        let nativeBody: Map = [
+          "model": model,
+          "input": ["messages": [["role": "user", "content": parts]]],
+          "parameters": ["size": "1024*1024", "watermark": false],
+        ]
+        (data, http) = try await postJSON(endpoint, body: nativeBody)
+      } else {
+        let payload: Map = [
+          "model": model,
+          "prompt": prompt,
+          "n": 1,
+          "size": "1024x1024",
+        ]
+        (data, http) = try await postJSON(endpoint, body: payload)
+      }
     }
 
     // Automatic fallback 1: Alibaba Cloud DashScope native multimodal-generation.
@@ -531,7 +659,7 @@ struct ImageGenRequest {
       let nativeURL = Self.dashscopeNativeEndpoint(from: chatEndpoint)
     {
       var parts: [Map] = []
-      if let ref = referenceDataURL { parts.append(["image": ref]) }
+      if let ref = refDataURL { parts.append(["image": ref]) }
       parts.append(["text": prompt])
       let nativeBody: Map = [
         "model": model,
@@ -551,9 +679,9 @@ struct ImageGenRequest {
       let chatFallbackURL = Self.chatFallbackEndpoint(from: chatEndpoint)
     {
       let userContent: Any =
-        if let ref = referenceDataURL {
+        if let ref = refDataURL {
           [
-            ["type": "text", "text": "请根据以下详细画面描述生成一张高质量图片，不要输出多余文字：\n" + prompt],
+            ["type": "text", "text": "请严格参考附图人物的外貌特征与画风，根据以下详细画面描述生成一张高质量图片，不要输出多余文字：\n" + prompt],
             ["type": "image_url", "image_url": ["url": ref]],
           ]
         } else {

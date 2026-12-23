@@ -21,6 +21,7 @@ let resourceDir = Bundle.main.resourceURL!.appendingPathComponent("Pages", isDir
 enum DeskProblem: Error { case package, badRuntime, invalidSave }
 final class Store {
   let root: URL
+  let resources: URL
   let core: JSContext
   private let fm = FileManager.default
   private var lastTime: TimeInterval = 0
@@ -37,6 +38,7 @@ final class Store {
   var now: Double { mockedDate ?? rawMilliseconds() }
   init(root: URL, from resources: URL = resourceDir) throws {
     self.root = root
+    self.resources = resources
     try fm.createDirectory(
       at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     guard let context = JSContext() else { throw DeskProblem.badRuntime }
