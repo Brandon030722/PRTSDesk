@@ -335,7 +335,7 @@ function preferences(){
   if(!items.some(i=>i[0]===tab))tab='general';
   return `<div class="splitPane preferences">
     <aside class="glass column"><h2>设置</h2>${items.map(([id,text,sym])=>idbtn('settingsTab',icon(sym)+text,id,'prefTab '+(id===tab?'activeRow':''))).join('')}
-     <div class="flexible"></div><small>博士值班室　1.6.1<br>非官方同人</small></aside>
+     <div class="flexible"></div><small>博士值班室　1.6.2<br>非官方同人</small></aside>
     <section class="glass scroll fields"><div class="line"><h2>${items.find(i=>i[0]===tab)[1]}</h2>${tab==='link'&&!link.localOnly?btn('tour','配置引导','tutorial',0,'pill'):tab==='general'?btn('tour','本页引导','tutorial',0,'pill'):''}</div>${preferenceBody()}</section>
     </div>`;
 }

@@ -346,22 +346,24 @@ final class Link {
     _ prompt: String, name: String, eng: String, hasRef: Bool
   ) -> String {
     var text = prompt
-      .replacingOccurrences(of: "写实摄影", with: "二次元动漫游戏插画")
-      .replacingOccurrences(of: "真实摄影", with: "二次元动漫游戏插画")
-      .replacingOccurrences(of: "胶片摄影", with: "细腻二次元插画")
-      .replacingOccurrences(of: "真人", with: "二次元动漫角色")
+      .replacingOccurrences(of: "真人摄影", with: "真实世界实景与2D动漫角色融合画面")
+      .replacingOccurrences(of: "真人Cosplay", with: "纯正2D二次元动漫角色")
+      .replacingOccurrences(of: "真人cosplay", with: "纯正2D二次元动漫角色")
+      .replacingOccurrences(of: "真人", with: "2D二次元动漫角色")
       .trimmingCharacters(in: .whitespacesAndNewlines)
     let idTag = eng.isEmpty ? "《明日方舟》(Arknights) 干员 \(name)" : "《明日方舟》(Arknights) 干员 \(name) (\(eng))"
-    let needsHeader = !text.localizedCaseInsensitiveContains("Arknights") || (!eng.isEmpty && !text.localizedCaseInsensitiveContains(eng))
+    let needsHeader = !text.localizedCaseInsensitiveContains("Arknights")
+      || (!eng.isEmpty && !text.localizedCaseInsensitiveContains(eng))
+      || !text.localizedCaseInsensitiveContains("photorealistic real-world")
     if needsHeader {
       let refCue = hasRef
-        ? "严格参考所附官方角色头像，保持完全一致的脸型五官、发色与长短发型（含呆毛/刘海/发卷）、种族耳角光环特征、瞳色与官方立绘经典服饰风格，"
-        : "严格还原该干员在《明日方舟》官方立绘中的发色、长短发型、种族耳角尾光环特征、瞳色与经典标志性服饰，"
-      text = "\(idTag)，纯正二次元动漫游戏精绘 CG 插画风格（2D anime game illustration, NOT realistic photo, NOT cosplay），\(refCue)\(text)"
+        ? "严格参考所附官方角色头像，人物本体必须保持纯正 2D 二次元赛璐璐动漫立绘画风及完全一致的脸型五官、发色与长短发型（含呆毛/刘海/发卷）、种族耳角光环特征、瞳色与经典官方服饰，绝不可画成三次元真人或 Cosplay；"
+        : "人物本体必须严格还原该干员在《明日方舟》中的纯正 2D 二次元官方立绘外貌与画风（发色、长短发型、种族耳角尾光环、瞳色与经典官方服饰），绝不可画成三次元真人或 Cosplay；"
+      text = "\(idTag)，破次元实景融合风格（a faithful 2D anime character seamlessly integrated into a photorealistic real-world candid photograph; the character MUST remain pure 2D cel-shaded anime illustration style, NEVER a real human or cosplay, while the surrounding environment, props, textures, depth of field, and ambient lighting are photorealistic real-life photography casting realistic natural light and shadows onto the 2D character），\(refCue)\(text)"
     } else if hasRef && !text.contains("参考") {
-      text = "严格参考所附官方角色头像保持同一角色外观与 2D 二次元立绘画风；" + text
+      text = "严格参考所附官方角色头像保持 2D 二次元角色外观完全一致，融入真实世界实景环境与自然光影；" + text
     }
-    return text.count <= 1150 ? text : String(text.prefix(1150))
+    return text.count <= 1200 ? text : String(text.prefix(1200))
   }
   private static func buildRichPromptFallback(
     context: String, query: String, reply: String, seed: String,
@@ -369,11 +371,11 @@ final class Link {
   ) -> String {
     let core = !seed.isEmpty ? seed : (!reply.isEmpty ? reply : query)
     if isCharacter && !opName.isEmpty {
-      let raw = "画面呈现干员日常近景自拍/半身照，结合当前语境：\(core)。自然柔和的上半身构图，人物微笑望向镜头，神态细腻灵动；室内温暖自然光线洒在发丝与衣领细节上，背景是柔和虚化的罗德岛舱室或日常环境，画面纯净无文字、无水印、无对话框。"
+      let raw = "画面呈现干员在真实世界日常环境中的近景自拍/随拍半身照，结合当前语境：\(core)。2D 二次元动漫角色自然微笑望向镜头，神态细腻灵动；身处的室内窗台、桌椅书本、杯盏或户外草木远山均为高度逼真的真实世界实景摄影质感，真实自然阳光或室内暖光在 2D 角色的发丝边缘和衣领上形成柔和的真实环境光与自然投影，手机日常抓拍视角搭配真实浅景深虚化，仿佛角色真正身处现实世界，画面纯净无文字、无水印、无对话框。"
       return anchorCharacterPrompt(raw, name: opName, eng: opEng, hasRef: hasRef)
     }
-    let sceneHint = !opName.isEmpty ? "由《明日方舟》罗德岛干员\(opName)随手拍摄的第一人称风景/静物照片，" : "自然日常的随手抓拍视角，"
-    return "\(sceneHint)画面核心呈现：\(core)。精细刻画主体形态、自然色彩层次与表面材质细节；前景带有轻微自然虚化，中景主体清晰立体，背景交代真实的环境氛围与远景层次，画面中不出现无关路人。采用自然柔和的电影级光线，光影过渡细腻、色温通透，高细节细腻画面，纯净无文字、无水印、无对话框。"
+    let sceneHint = !opName.isEmpty ? "由《明日方舟》罗德岛干员\(opName)在真实世界中随手拍摄的第一人称实景照片，" : "真实世界日常随手抓拍视角，"
+    return "\(sceneHint)画面核心呈现：\(core)。高度逼真的真实摄影质感，精细刻画主体形态、自然色彩层次与物理材质细节；前景带有真实镜头浅景深虚化，中景主体清晰立体，背景交代真实自然的环境氛围与远景层次，画面中不出现无关路人。采用自然柔和的真实日光或环境光，光影过渡细腻、色温通透真实，纯净无文字、无水印、无对话框。"
   }
   private static func expandImagePrompt(
     endpoint: URL, model: String, token: String, context: String, query: String, reply: String, seed: String,
@@ -387,21 +389,22 @@ final class Link {
     if isCharacter {
       let idTag = opEng.isEmpty ? "《明日方舟》(Arknights) 干员 \(opName)" : "《明日方舟》(Arknights) 干员 \(opName) (\(opEng))"
       system = """
-        你是精通《明日方舟》(Arknights) 全干员官方立绘设定的资深二次元插画提示词专家。请根据给定干员身份与聊天语境，直接写出一段 220～360 字的纯中文高质量绘画提示词，用于交给生图模型出图。
+        你是精通《明日方舟》(Arknights) 全干员官方立绘设定、并擅长「纯正 2D 二次元角色融入真实世界实景摄影（破次元壁日常抓拍）」混合视觉美学的提示词专家。请根据给定干员身份与聊天语境，直接写出一段 220～360 字的纯中文高质量绘画提示词，用于交给生图模型出图。
         必须严格遵守以下铁律：
-        1. 开头必须写明「\(idTag)，纯正二次元动漫游戏插画风格（2D anime game illustration, NOT realistic photo, NOT cosplay）」；\(hasRef ? "并明确要求严格参考所附官方角色头像，保持完全一致的脸型五官、发色与发型长度、呆毛/刘海、种族耳角光环特征与瞳色；" : "")
-        2. 必须准确还原 \(opName)\(opEng.isEmpty ? "" : " (\(opEng))") 在《明日方舟》中的官方立绘外貌细节：准确发色与头发长短（如长卷发/短发/马尾/呆毛）、标志性种族特征（如羊角垂耳/光环翅膀/兽耳尾巴等）、准确瞳色与气质神态、以及该干员最具辨识度的经典官方服饰配色与领饰细节——绝对禁止画成路人黑色冲锋衣/普通工装夹克，绝对禁止改错发长或画成真人 Cosplay！
-        3. 结合聊天语境设定自然的日常动作、上半身/中近景柔和构图（避免畸变手臂遮挡服饰）、背景环境（罗德岛舱室/观测窗/室外场景等）与通透的动漫电影光影。
-        4. 严禁出现写实摄影、真人、Cosplay 字样，严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
+        1. 开头必须写明「\(idTag)，纯正 2D 二次元动漫角色自然融入真实世界实景摄影（a faithful 2D anime character seamlessly integrated into a photorealistic real-world candid photograph; character stays pure 2D anime art, NEVER real human or cosplay）」；\(hasRef ? "并明确要求严格参考所附官方角色头像，保持 2D 角色完全一致的脸型五官、发色与长短发型、呆毛/刘海、种族耳角光环特征与瞳色；" : "")
+        2. 人物本体必须 100% 保持纯正 2D 二次元赛璐璐动漫立绘风格与精准官方外貌：准确写出 \(opName)\(opEng.isEmpty ? "" : " (\(opEng))") 的官方发色与长短发型、标志性种族特征（羊角垂耳/光环翅膀/兽耳尾巴等）、瞳色与经典官方服装配色领饰，绝对禁止把人物画成三次元真人或 Cosplay，绝对禁止擅自穿成普通黑夹克或画错发长！
+        3. 人物所处的环境背景与身边道具（如真实的窗台玻璃、木桌笔记、茶杯、室内暖灯、走廊金属或户外的真实山坡草木花丛、天空云层）必须全部描写为高度逼真的真实世界实景摄影质感（真实纹理、生活气息、自然手持抓拍视角与真实光学浅景深虚化）；
+        4. 重点描写「破次元光影融合」：真实世界的自然阳光、逆光发丝轮廓光、环境色反射和自然阴影真实地投射包裹在 2D 动漫角色身上，营造出角色真正生活在真实世界里、此刻刚举起手机拍下照片发给你的强烈沉浸感。
+        5. 严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
         """
     } else {
       system = """
-        你是视觉美术与摄影提示词专家。请根据给定聊天语境与画面意图，直接写出一段 200～320 字的纯中文高质量绘画提示词，用于交给生图模型出图。
+        你是真实世界日常摄影提示词专家。请根据给定聊天语境与画面意图，直接写出一段 200～320 字的纯中文高质量绘画提示词，用于交给生图模型出图。
         必须具体展开：
-        1. 核心主体细节（具体物品/花草/风景/物件的形态、配色、材质、纹理与疏密层次）；
-        2. 场景环境与前景/中景/背景空间层次（贴合对话中提到的地点与罗德岛/泰拉自然风貌，不出现无关路人）；
-        3. 自然光线方向、时间段色温、高光与阴影细节、空气感；
-        4. 构图与镜头视角（如手持随拍/浅景深微距特写/自然平视）与精致电影感视觉质感。
+        1. 核心主体细节（具体花草/风景/物件的真实物理形态、色彩层次、微距纹理与自然质感）；
+        2. 场景环境与前景/中景/背景空间层次（高度逼真的真实世界日常实景质感，贴合对话中提到的地点与自然风貌，画面中不出现无关路人）；
+        3. 真实自然光线方向、时间段色温、高光与阴影过渡、空气感；
+        4. 手持日常随拍或浅景深特写构图，真实光学镜头质感与自然胶片色彩。
         严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
         """
     }
@@ -899,7 +902,7 @@ final class Link {
                 finalPrompt.count < 110
                 || !finalPrompt.localizedCaseInsensitiveContains("Arknights")
                 || (!opEng.isEmpty && !finalPrompt.localizedCaseInsensitiveContains(opEng))
-                || finalPrompt.contains("写实摄影")
+                || !finalPrompt.localizedCaseInsensitiveContains("photorealistic real-world")
                 || finalPrompt.contains("真人")
               )
               if finalPrompt.isEmpty || (!self.simulated && (finalPrompt.count < 80 || needsCharRefine)) {
