@@ -23,6 +23,8 @@ const symbols={
   job7:'M21 13a9 9 0 1 1-10-10q-2 12 10 10ZM17 4v5m-2.5-2.5h5',
   pin:'m7 4 10 0-1 3 2 6 2 2H4l2-2 2-6ZM12 15v7',
   sun:'M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  sunrise:'M3 17h18 M7 17a5 5 0 0 1 10 0 M12 4v3m-6.4 2.6 2 2m8.8 0 2-2 M8 20h8',
+  sunset:'M3 17h18 M7 17a5 5 0 0 1 10 0 M12 6v4m0 0-2-2m2 2 2-2 M5.6 9.6l1.8 1.8m9.2 0 1.8-1.8 M8 20h8',
   tea:'M3 9h14v6q0 5-5 5H8q-5 0-5-5ZM18 10q4 0 3 3t-4 3M8 3v2m4-3v3',
   star:'m12 2 3 6.6 7 .9-5 5 1.2 7L12 18l-6.2 3.5L7 14.5 2 9.5l7-.9Z',
   edit:'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4m-5 10h8',
@@ -35,7 +37,10 @@ const symbols={
   message:'M6 4h12q3 0 3 3v9q0 2-3 2h-7l-6 3v-3H4q-2 0-2-3V7q0-3 4-3ZM7 10h10m-10 4h6',
   signal:'M3 13h4l3-9 4 16 3-10 2 3h3',lock:'M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v2',
   trash:'M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7',more:'M5 12h1m5 0h1m5 0h1',archive:'M3 4h18v4H3zM5 8v12h14V8m-9 4h4',
-  book:'M6 4h12v17l-6-4-6 4V4Z',sound:'M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8M20 5q6 7 0 14'
+  book:'M6 4h12v17l-6-4-6 4V4Z',sound:'M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8M20 5q6 7 0 14',
+  image:'M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V7A1.5 1.5 0 0 1 4 5.5Z M8.5 10a1.2 1.2 0 1 0 0 .1M21 15l-4.5-4.5-5.5 5.5-2.5-2.5L3 18.5',
+  spark:'M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7ZM18.5 15l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7Z',
+  copy:'M9 9h10v11H9z M5 15H4V4h11v1'
 };
 function icon(name,size=18,extra=''){return `<svg class="ico ${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${symbols[name]||symbols.info}"/></svg>`}
 const prism=`<svg class="prism" width="35" height="37" viewBox="0 0 44 46" fill="none" aria-hidden="true"><path d="M22 2 41 15 22 43 3 15Z" stroke="#d3f6fd" opacity=".54"/><path d="m22 6 15 10-15 7-15-7Z" fill="#ebfdff"/><path d="M22 6v11L7 16Z" fill="#88afcb"/><path d="m22 6 15 10-15 1Z" fill="#486685"/><path d="m7 20 13 6v11Z" fill="#bfe4f3"/><path d="m37 20-13 6v11Z" fill="#57ecff"/><path d="M1 13v9h3m39-9v9h-3" stroke="#57ecff" stroke-width="1.4"/></svg>`;

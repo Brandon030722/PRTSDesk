@@ -106,7 +106,7 @@
             await waitMillis(100)
           }
           requireQA(presented && readyDesk, "bridge and desk")
-          pulse(["type": "pref", "key": "scene", "value": 2])
+          pulse(["type": "pref", "key": "scene", "value": 5])
           try await shot(deskWeb, "home")
           try await clickDOM("[data-do=jobs]")
           try await shot(deskWeb, "jobs")

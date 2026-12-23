@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Security
 
@@ -5,21 +6,26 @@ private struct ServiceSettings: Codable {
   var host = "", model = "", hasKey = false, used = 0, day = ""
   var capacity: Int?
   var ambient: Int?, interval: Int?, lastAuto: Date?
+  var imageModel: String?
+  var imageHost: String?
+  var hasImageKey: Bool?
 }
 private struct KeyItem: Codable {
   let host: String
   let value: String
 }
 private enum Keychain {
-  static var query: [String: Any] {
+  private static func makeQuery(account: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "studio.prtsdesk.local.link",
-      kSecAttrAccount as String: "private.user.endpoint",
+      kSecAttrAccount as String: account,
     ]
   }
-  static func read(host: String) -> String? {
-    var q = query
+  static var query: [String: Any] { makeQuery(account: "private.user.endpoint") }
+  static var imageQuery: [String: Any] { makeQuery(account: "private.user.image.endpoint") }
+  private static func read(from qBase: [String: Any], host: String) -> String? {
+    var q = qBase
     q[kSecReturnData as String] = true
     var old: CFTypeRef?
     guard SecItemCopyMatching(q as CFDictionary, &old) == errSecSuccess, let data = old as? Data,
@@ -27,35 +33,35 @@ private enum Keychain {
     else { return nil }
     return item.value
   }
-  static func store(key: String, host: String) -> Bool {
-    if key.isEmpty { return remove() }
+  private static func store(to qBase: [String: Any], key: String, host: String) -> Bool {
+    if key.isEmpty { return remove(from: qBase) }
     guard let data = try? JSONEncoder().encode(KeyItem(host: host, value: key)) else {
       return false
     }
     let attrs = [kSecValueData as String: data]
-    let rc = SecItemUpdate(query as CFDictionary, attrs as CFDictionary)
+    let rc = SecItemUpdate(qBase as CFDictionary, attrs as CFDictionary)
     if rc == errSecItemNotFound {
-      return SecItemAdd(query.merging(attrs) { _, v in v } as CFDictionary, nil) == errSecSuccess
+      return SecItemAdd(qBase.merging(attrs) { _, v in v } as CFDictionary, nil) == errSecSuccess
     }
     return rc == errSecSuccess
   }
-  static func remove() -> Bool {
-    let rc = SecItemDelete(query as CFDictionary)
+  private static func remove(from qBase: [String: Any]) -> Bool {
+    let rc = SecItemDelete(qBase as CFDictionary)
     return rc == errSecSuccess || rc == errSecItemNotFound
   }
-}
-private final class DenyRedirect: NSObject, URLSessionTaskDelegate {
-  func urlSession(
-    _ session: URLSession, task: URLSessionTask,
-    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-    completionHandler: @escaping @Sendable (URLRequest?) -> Void
-  ) { completionHandler(nil) }
+  static func read(host: String) -> String? { read(from: query, host: host) }
+  static func store(key: String, host: String) -> Bool { store(to: query, key: key, host: host) }
+  static func remove() -> Bool { remove(from: query) }
+  static func readImage(host: String) -> String? { read(from: imageQuery, host: host) }
+  static func storeImage(key: String, host: String) -> Bool { store(to: imageQuery, key: key, host: host) }
+  static func removeImage() -> Bool { remove(from: imageQuery) }
 }
 enum LinkError: Error {
   case unavailable, badJSON, format, empty, reasoningOnly, toolOnly, budget, filtered
   case provider, oversize, sensitive, tooLong(Int)
   case server(Int)
-  case invalidKey
+  case invalidKey, visionUnsupported, imageFormat
+  case imageError(Int, String)
   var message: String {
     switch self {
     case .badJSON: return "接口没有返回有效的 JSON，请检查接口地址。"
@@ -73,64 +79,68 @@ enum LinkError: Error {
     case .server(413): return "这次对话超过了接口容量。已保留全部记忆，请换用更长上下文的模型。"
     case .server(let code): return "接口返回 HTTP \(code)，请检查服务地址和模型。未重试。"
     case .invalidKey: return "无法读取这个地址的密钥，请在偏好中重新保存。"
+    case .visionUnsupported: return "当前对话模型不支持读图，请换用支持视觉的模型（如 qwen4-max / qwen-vl-max / gpt-4o）。"
+    case .imageFormat: return "生图接口没有返回可识别的图片数据，请检查生图模型名或接口兼容性。"
+    case .imageError(let code, let detail):
+      return detail.isEmpty ? "生图接口返回 HTTP \(code)，请检查生图模型名与额度。" : "生图接口返回 HTTP \(code)：\(detail)"
     }
   }
 }
 struct StoryRequest {
   let endpoint: URL, model: String, token: String, context: String, system: String
   var maxTokens = 1024
+  var imageDataURL: String? = nil
   var payload: [String: Any] {
+    let userContent: Any =
+      if let img = imageDataURL {
+        [
+          ["type": "text", "text": context],
+          ["type": "image_url", "image_url": ["url": img]],
+        ]
+      } else {
+        context
+      }
     var body: [String: Any] = [
       "model": model, "stream": false, "max_tokens": maxTokens,
-      "messages": [["role": "system", "content": system], ["role": "user", "content": context]],
+      "messages": [["role": "system", "content": system], ["role": "user", "content": userContent]],
     ]
     // The short response budget can be exhausted before this model produces a visible answer.
     if model.lowercased() == "qwen4-max" { body["enable_thinking"] = false }
     return body
   }
-  func run() async throws -> (String, Int, [Map]?) {
+  func run() async throws -> (String, Int, [Map]?, String?) {
+    let timeout: TimeInterval = imageDataURL == nil ? 25 : 55
     var request = URLRequest(url: endpoint)
     request.httpMethod = "POST"
-    request.timeoutInterval = 25
+    request.timeoutInterval = timeout
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     if !token.isEmpty { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
     request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-    let config = URLSessionConfiguration.ephemeral
-    config.httpCookieStorage = nil
-    config.httpShouldSetCookies = false
-    config.urlCredentialStorage = nil
-    config.urlCache = nil
-    config.timeoutIntervalForRequest = 25
-    config.timeoutIntervalForResource = 25
-    config.waitsForConnectivity = false
-    let noRedirect = DenyRedirect()
-    let session = URLSession(configuration: config, delegate: noRedirect, delegateQueue: nil)
-    defer { session.invalidateAndCancel() }
-    let (bytes, response) = try await session.bytes(for: request)
-    guard let http = response as? HTTPURLResponse else { throw LinkError.unavailable }
+    let (data, http) = try await ChunkedHTTP.run(
+      request, maxBytes: Self.maxBodyBytes, timeout: timeout, redirect: .deny)
     if !(200...299).contains(http.statusCode) {
       if http.statusCode == 400 || http.statusCode == 422 {
-        var excerpt = Data()
-        for try await byte in bytes { if excerpt.count >= 4096 {break}; excerpt.append(byte) }
-        let message = String(decoding:excerpt,as:UTF8.self).lowercased()
+        let message = String(decoding: data.prefix(4096), as: UTF8.self).lowercased()
         if ["context_length","context length","context window","too many tokens","input too long","上下文长度"].contains(where: message.contains) { throw LinkError.server(413) }
+        if imageDataURL != nil,
+           ["vision","image_url","multimodal","not support image","content must be a string","does not support image","不支持图片","视觉"].contains(where: message.contains)
+        {
+          throw LinkError.visionUnsupported
+        }
       }
       throw LinkError.server(http.statusCode)
     }
-    var data = Data()
-    for try await byte in bytes {
-      if data.count >= Self.maxBodyBytes { throw LinkError.oversize }
-      data.append(byte)
-    }
-    let (text, used, notes) = try Self.parse(data)
+    let (text, used, notes, imagePrompt) = try Self.parse(data)
     guard token.isEmpty || !text.contains(token) else { throw LinkError.sensitive }
+    if !token.isEmpty, let img = imagePrompt, img.contains(token) { throw LinkError.sensitive }
     if !token.isEmpty, let notes = notes,
        notes.contains(where: { row in row.values.contains { string($0).contains(token) } }) {
       throw LinkError.sensitive
     }
-    return (text, used, notes)
+    return (text, used, notes, imagePrompt)
   }
 }
+@MainActor
 final class Link {
   let location: URL
   let simulated: Bool
@@ -165,6 +175,19 @@ final class Link {
     if !c.path.hasSuffix("/chat/completions") { c.path += "/chat/completions" }
     return c.url
   }
+  static func normalizedImageHost(_ raw: String) -> URL? {
+    let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !s.isEmpty, s.count <= 480, !s.contains("\\"), !s.contains(where: { $0.isWhitespace }),
+      var c = URLComponents(string: s), let host = c.host, !host.isEmpty,
+      c.user == nil, c.password == nil, c.query == nil, c.fragment == nil,
+      !c.path.contains(".."), !c.path.contains("//"),
+      c.scheme == "https"
+        || c.scheme == "http" && ["127.0.0.1", "localhost", "[::1]", "::1"].contains(host),
+      c.port.map({ (1...65535).contains($0) }) ?? true
+    else { return nil }
+    while c.path.hasSuffix("/") { c.path.removeLast() }
+    return c.url
+  }
   private var day: String {
     let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
     return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
@@ -179,20 +202,197 @@ final class Link {
   private var stopSorting = false
   private var progress = ""
   private var window: Int {stored.capacity ?? 16384}
+  private var imageModel: String { stored.imageModel ?? "" }
+  private var imageHost: String { stored.imageHost ?? "" }
+  private var hasImageKey: Bool { stored.hasImageKey == true }
   var profile: Map {
     [
-      "host": stored.host, "model": stored.model, "hasKey": stored.hasKey, "used": count,
+      "host": stored.host, "model": stored.model, "imageModel": imageModel,
+      "imageHost": imageHost, "hasImageKey": hasImageKey,
+      "hasKey": stored.hasKey, "used": count,
       "capacity":window, "sorting":sorting, "progress":progress, "busy": busy, "ambient": mode, "interval": interval, "recent": lastResult,
     ]
+  }
+  private enum ImageTarget {
+    case ok(URL, String)
+    case err(String)
+  }
+  private func resolveImageTarget(
+    chatEndpoint: URL, chatToken: String, imageHostInput: String? = nil, imageKeyInput: String = ""
+  ) -> ImageTarget {
+    let rawImgHost = (imageHostInput ?? imageHost).trimmingCharacters(in: .whitespacesAndNewlines)
+    let imgURL: URL
+    if rawImgHost.isEmpty {
+      imgURL = chatEndpoint
+    } else {
+      guard let parsed = Self.normalizedImageHost(rawImgHost) else {
+        return .err("生图接口地址无效，请检查 HTTPS 地址。")
+      }
+      if simulated && !Self.isLoopback(parsed.host) {
+        return .err("测试模式只允许回环地址。")
+      }
+      imgURL = parsed
+    }
+    let bindKeyHost = rawImgHost.isEmpty ? chatEndpoint.absoluteString : imgURL.absoluteString
+    if !imageKeyInput.isEmpty {
+      return .ok(imgURL, imageKeyInput)
+    }
+    if hasImageKey {
+      let savedHost = imageHost.isEmpty ? stored.host : imageHost
+      if savedHost == bindKeyHost {
+        guard !simulated, let saved = Keychain.readImage(host: bindKeyHost), !saved.isEmpty else {
+          return .err("无法读取生图接口密钥，请在设置中重新填写并保存。")
+        }
+        return .ok(imgURL, saved)
+      }
+    }
+    let sameOrigin =
+      imgURL.scheme?.lowercased() == chatEndpoint.scheme?.lowercased()
+      && imgURL.host?.lowercased() == chatEndpoint.host?.lowercased()
+      && imgURL.port == chatEndpoint.port
+    if rawImgHost.isEmpty || sameOrigin {
+      return .ok(imgURL, chatToken)
+    }
+    // Different origin with no dedicated image key: never leak chatToken to another endpoint.
+    return .ok(imgURL, "")
+  }
+  private static func isLoopback(_ host: String?) -> Bool {
+    ["127.0.0.1", "localhost", "[::1]", "::1"].contains(host ?? "")
+  }
+  private static func testChatEndpoint(endpoint: URL, model: String, token: String) async -> (Bool, Int, String) {
+    let start = Date()
+    var body: Map = [
+      "model": model,
+      "stream": false,
+      "max_tokens": 24,
+      "messages": [
+        ["role": "system", "content": "只需回复「收到」二字。"],
+        ["role": "user", "content": "连通性测试"],
+      ],
+    ]
+    if model.lowercased() == "qwen4-max" { body["enable_thinking"] = false }
+    var req = URLRequest(url: endpoint)
+    req.httpMethod = "POST"
+    req.timeoutInterval = 22
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+    guard let payload = try? JSONSerialization.data(withJSONObject: body) else {
+      return (false, 0, "请求构造失败")
+    }
+    req.httpBody = payload
+    do {
+      let (data, http) = try await ChunkedHTTP.run(req, maxBytes: 131_072, timeout: 22, redirect: .deny)
+      let ms = max(1, Int(Date().timeIntervalSince(start) * 1000))
+      guard (200...299).contains(http.statusCode) else {
+        var snippet = ""
+        if let obj = try? JSONSerialization.jsonObject(with: data) as? Map {
+          if let err = obj["error"] as? Map, let m = err["message"] as? String { snippet = m }
+          else if let m = obj["message"] as? String { snippet = m }
+        }
+        if snippet.isEmpty { snippet = String(decoding: data.prefix(160), as: UTF8.self) }
+        snippet = snippet.replacingOccurrences(of: #"[\x00-\x1f\x7f]+"#, with: " ", options: .regularExpression)
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !token.isEmpty && snippet.contains(token) { snippet = "" }
+        if snippet.count > 180 { snippet = String(snippet.prefix(180)) + "…" }
+        return (false, ms, snippet.isEmpty ? "HTTP \(http.statusCode)" : "HTTP \(http.statusCode)：\(snippet)")
+      }
+      _ = try StoryRequest.parse(data)
+      return (true, ms, "连接正常（\(ms) ms）")
+    } catch let err as LinkError {
+      let ms = max(1, Int(Date().timeIntervalSince(start) * 1000))
+      return (false, ms, err.message)
+    } catch {
+      let ms = max(1, Int(Date().timeIntervalSince(start) * 1000))
+      return (false, ms, "网络无法到达或超时")
+    }
+  }
+  private static func cleanQuery(_ raw: String) -> String {
+    raw.replacingOccurrences(of: #"[\x00-\x09\x0B-\x1F\x7F]"#, with: "", options: .regularExpression)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+  private static func shouldAutoImagine(query: String, reply: String) -> Bool {
+    let refusal = #"(?:没拍|没带相机|拍不了|发不了|看不清|太黑了拍不出|画不出来|改天再拍|下次再拍|手边没有照片|没留照片|照片删了)"#
+    if reply.range(of: refusal, options: .regularExpression) != nil { return false }
+    let askPattern = #"(?:发我看看|给我看看|发来看看|拍给我|拍张|拍一张|发张图|发张照|发照片|发过来看看|画给我|画一张|把.{1,10}发(?:我|给|过来))"#
+    let sendPattern = #"(?:发您|发给你|发你|发过去了|拍的那几张|拍了几张|刚拍|给您拍|给你拍|拍了一张|画好了|画了一张|给您看看|给你看看|传给您|传给你)"#
+    if query.range(of: askPattern, options: .regularExpression) != nil { return true }
+    if reply.range(of: sendPattern, options: .regularExpression) != nil { return true }
+    return false
+  }
+  private static func buildRichPromptFallback(context: String, query: String, reply: String, seed: String) -> String {
+    var who = ""
+    if let obj = object(context), let sender = obj["发信人"] as? String { who = sender }
+    let core = !seed.isEmpty ? seed : (!reply.isEmpty ? reply : query)
+    let sceneHint = !who.isEmpty ? "由罗德岛干员\(who)随手拍摄或记录的视角，" : "自然日常的随手记录视角，"
+    return "\(sceneHint)画面核心呈现：\(core)。精细刻画主体形态、自然色彩层次与表面材质细节；前景带有轻微自然虚化，中景主体清晰立体，背景交代真实的环境氛围与远景层次。采用自然柔和的电影级光线，光影过渡细腻、色温通透真实，手持微距或自然平视构图，浅景深质感，高细节细腻写实摄影与动漫电影光影美学融合，画面纯净无文字、无水印、无对话框、无边框。"
+  }
+  private static func expandImagePrompt(
+    endpoint: URL, model: String, token: String, context: String, query: String, reply: String, seed: String
+  ) async -> String {
+    let fallback = buildRichPromptFallback(context: context, query: query, reply: reply, seed: seed)
+    guard !model.isEmpty else { return fallback }
+    let system = """
+      你是视觉美术与摄影提示词专家。请根据给定聊天语境与画面意图，直接写出一段 200～340 字的纯中文高质量绘画提示词，用于交给生图模型出图。
+      必须具体展开：
+      1. 核心主体细节（具体物品/花草/风景/物件的形态、配色、材质、纹理与疏密层次）；
+      2. 场景环境与前景/中景/背景空间层次（贴合对话中提到的地点与罗德岛/自然环境，不凭空捏造无关人物）；
+      3. 自然光线方向、时间段色温、高光与阴影细节、空气感；
+      4. 构图与镜头视角（如手持抓拍/浅景深特写/自然平视）、画面风格（清新电影感写实摄影或细腻二次元动画电影厚涂插画）。
+      严禁出现任何文字、水印、字幕、UI、对话气泡、引号或说明性前后缀，只输出纯画面描述正文。
+      """
+    var brief = ""
+    if let obj = object(context) {
+      if let s = obj["发信人"] as? String { brief += "拍摄/发图干员：\(s)\n" }
+      if let o = obj["原话"] as? String, !o.isEmpty { brief += "前情摘要：\(String(o.prefix(120)))\n" }
+    }
+    if !query.isEmpty { brief += "博士刚说：\(query)\n" }
+    if !reply.isEmpty { brief += "干员刚说：\(reply)\n" }
+    if !seed.isEmpty { brief += "初始画面草稿：\(seed)\n" }
+    var body: Map = [
+      "model": model,
+      "stream": false,
+      "max_tokens": 520,
+      "messages": [
+        ["role": "system", "content": system],
+        ["role": "user", "content": brief],
+      ],
+    ]
+    if model.lowercased() == "qwen4-max" { body["enable_thinking"] = false }
+    var req = URLRequest(url: endpoint)
+    req.httpMethod = "POST"
+    req.timeoutInterval = 22
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if !token.isEmpty { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+    guard let payload = try? JSONSerialization.data(withJSONObject: body) else { return fallback }
+    req.httpBody = payload
+    guard let (data, http) = try? await ChunkedHTTP.run(req, maxBytes: 65_536, timeout: 22, redirect: .deny),
+      (200...299).contains(http.statusCode),
+      let json = try? JSONSerialization.jsonObject(with: data) as? Map,
+      let choices = json["choices"] as? [Map],
+      let first = choices.first,
+      let msg = first["message"] as? Map
+    else { return fallback }
+    var text = ""
+    if let s = msg["content"] as? String { text = s }
+    else if let parts = msg["content"] as? [Map] {
+      text = parts.compactMap { $0["text"] as? String }.joined()
+    }
+    text = text.replacingOccurrences(of: #"(?is)<(think|thinking|reasoning)>.*?</\1>"#, with: "", options: .regularExpression)
+      .replacingOccurrences(of: #"[\x00-\x1f\x7f]+"#, with: " ", options: .regularExpression)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard text.count >= 40, !text.contains("```"), token.isEmpty || !text.contains(token) else {
+      return fallback
+    }
+    return text.count <= 900 ? text : String(text.prefix(900))
   }
   private func persist(_ conf: ServiceSettings) throws {
     try JSONEncoder().encode(conf).write(to: location, options: .atomic)
     stored = conf
   }
-  func overheard(_ event: Map, store: Store, append: @escaping (Map) -> Void) {
+  func overheard(_ event: Map, store: Store, notify: @escaping (Map) -> Void = { _ in }, append: @escaping (Map) -> Void) {
     guard safe, mode > 0, !busy, !stored.model.isEmpty,
       let url = Self.normalized(stored.host),
-      !simulated || ["127.0.0.1", "localhost", "[::1]"].contains(url.host ?? ""),
+      !simulated || Self.isLoopback(url.host),
       Date().timeIntervalSince(stored.lastAuto ?? .distantPast) >= Double(interval) * 60
     else { return }
     let shift = integer(event["shift"]), at = integer(event["at"])
@@ -212,9 +412,12 @@ final class Link {
     let rev = revision
     busy = true
     Task { @MainActor in
-      defer { self.busy = false }
+      defer {
+        self.busy = false
+        notify(["kind": "sync", "message": "", "profile": self.profile])
+      }
       do {
-        let (answer, _, _) = try await request.run()
+        let (answer, _, _, _) = try await request.run()
         guard rev == self.revision, self.mode > 0,
           store.js("prepareLife", [shift, at, self.mode])?.toString() == raw else { return }
         self.lastResult = "最近一次收到接口回复，格式不符时保留原对话。"
@@ -225,12 +428,12 @@ final class Link {
     }
   }
   func handle(
-    _ cmd: Map, store: Store, notify: @escaping (Map) -> Void, append: @escaping (Map) -> Void
+    _ cmd: Map, store: Store, media: MediaVault, notify: @escaping (Map) -> Void, append: @escaping (Map) -> Void
   ) {
     let type = string(cmd["type"])
     func feedback(_ msg: String, kind: String = "end", more: Map = [:]) {
       var m: Map = ["kind": kind, "message": msg, "profile": profile]
-      if type == "apiSend" { m["requestID"] = string(cmd["requestID"]) }
+      if type == "apiSend" || type == "apiImagine" { m["requestID"] = string(cmd["requestID"]) }
       for (k, v) in more { m[k] = v }
       notify(m)
     }
@@ -267,7 +470,7 @@ final class Link {
       let target = integer(cmd["id"])
       guard enabled(cmd["confirm"]), let endpoint = Self.normalized(stored.host),
             !stored.model.isEmpty, string(cmd["host"]) == stored.host, string(cmd["model"]) == stored.model,
-            !simulated || ["127.0.0.1","localhost","[::1]"].contains(endpoint.host ?? "") else {
+            !simulated || Self.isLoopback(endpoint.host) else {
         feedback("请先确认整理范围和接口。", kind:"archive"); return
       }
       var key = ""
@@ -299,7 +502,7 @@ final class Link {
             do {
               try self.persist(conf)
               let request = StoryRequest(endpoint:endpoint, model:conf.model, token:key, context:context, system:system, maxTokens:1800)
-              let (_, tokens, notes) = try await request.run()
+              let (_, tokens, notes, _) = try await request.run()
               usedTokens += tokens
               guard let notes = notes else {failure = "没有收到可读的记忆，已暂停";break}
               items = notes
@@ -319,37 +522,71 @@ final class Link {
       }
     case "apiSave":
       let key = string(cmd["key"])
-      let model = string(cmd["model"])
+      let model = string(cmd["model"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let imgModel = string(cmd["imageModel"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let rawImgHost = string(cmd["imageHost"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let imgKey = string(cmd["imageKey"])
+      let parsedImgHost: URL? = rawImgHost.isEmpty ? nil : Self.normalizedImageHost(rawImgHost)
+      if !rawImgHost.isEmpty && parsedImgHost == nil {
+        feedback("请检查生图接口的 HTTPS 地址。回环本机可用 HTTP。")
+        return
+      }
       guard let u = Self.normalized(string(cmd["host"])), (1...96).contains(model.count),
-        model.rangeOfCharacter(from: .newlines) == nil, key.count <= 2048,
+        model.rangeOfCharacter(from: .newlines) == nil, key.count <= 2048, imgKey.count <= 2048,
+        imgModel.count <= 96, imgModel.rangeOfCharacter(from: .newlines) == nil,
+        !imgModel.lowercased().hasPrefix("sk-"),
         key.isEmpty
-          || (!model.contains(key) && !u.absoluteString.contains(key)
+          || (!model.contains(key) && !imgModel.contains(key) && !u.absoluteString.contains(key)
             && !key.contains(where: { $0.isWhitespace })),
+        imgKey.isEmpty
+          || (!model.contains(imgKey) && !imgModel.contains(imgKey)
+            && !(parsedImgHost?.absoluteString ?? "").contains(imgKey)
+            && !imgKey.contains(where: { $0.isWhitespace })),
         !model.lowercased().hasPrefix("sk-")
       else {
         feedback("请检查模型与 HTTPS 地址，密钥只放在密钥栏。回环本机可用 HTTP。")
         return
       }
       let host = u.absoluteString
-      if simulated && !key.isEmpty {
+      let imgHostStr = parsedImgHost?.absoluteString ?? ""
+      if simulated && (!key.isEmpty || !imgKey.isEmpty) {
         feedback("测试模式不读写钥匙串。")
         return
       }
       if stored.host != host && key.isEmpty && stored.hasKey {
-        feedback("更换地址请重新输入密钥。新接口不需要密钥时，先移除旧连接。")
+        feedback("更换对话地址请重新输入对话密钥。新接口不需要密钥时，先移除旧连接。")
+        return
+      }
+      let effectiveImgBindHost = imgHostStr.isEmpty ? host : imgHostStr
+      let oldImgBindHost = imageHost.isEmpty ? stored.host : imageHost
+      if hasImageKey && imgKey.isEmpty && !imgHostStr.isEmpty && oldImgBindHost != effectiveImgBindHost {
+        feedback("更换了生图接口地址，请重新填写生图密钥。")
         return
       }
       var next = stored
       if !key.isEmpty {
         guard Keychain.store(key: key, host: host) else {
-          feedback("密钥未能存入系统钥匙串，连接未更新。")
+          feedback("对话密钥未能存入系统钥匙串，连接未更新。")
           return
         }
         next.hasKey = true
       }
+      if !imgKey.isEmpty {
+        guard Keychain.storeImage(key: imgKey, host: effectiveImgBindHost) else {
+          feedback("生图密钥未能存入系统钥匙串，连接未更新。")
+          return
+        }
+        next.hasImageKey = true
+      } else if imgHostStr.isEmpty && !imageHost.isEmpty && hasImageKey {
+        // Switched back from a separate image host to sharing the main host: drop old separate key.
+        if !simulated { _ = Keychain.removeImage() }
+        next.hasImageKey = false
+      }
       if stored.host != host || stored.model != model || !key.isEmpty { next.ambient = 0; lastResult = "" }
       next.host = host
       next.model = model
+      next.imageModel = imgModel.isEmpty ? nil : imgModel
+      next.imageHost = imgHostStr.isEmpty ? nil : imgHostStr
       if cmd["capacity"] != nil {
         let limit = integer(cmd["capacity"])
         next.capacity = limit == 0 ? 0 : max(4096,min(2097152,limit))
@@ -363,16 +600,111 @@ final class Link {
         feedback("未能移除本应用的钥匙串条目。")
         return
       }
+      if hasImageKey && !simulated { _ = Keychain.removeImage() }
       var next = stored
       next.ambient = 0
       next.capacity = nil
       next.host = ""
       next.model = ""
+      next.imageModel = nil
+      next.imageHost = nil
+      next.hasImageKey = false
       next.hasKey = false
       do {
         try persist(next)
         feedback("已移除连接。", kind: "saved", more: ["remove": true])
       } catch { feedback("未能写入本地设置。") }
+    case "apiTest":
+      let keyInput = string(cmd["key"])
+      let model = string(cmd["model"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let imgModel = string(cmd["imageModel"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let rawImgHost = string(cmd["imageHost"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let imgKeyInput = string(cmd["imageKey"])
+      guard let u = Self.normalized(string(cmd["host"])), (1...96).contains(model.count),
+        model.rangeOfCharacter(from: .newlines) == nil, keyInput.count <= 2048, imgKeyInput.count <= 2048,
+        imgModel.count <= 96, imgModel.rangeOfCharacter(from: .newlines) == nil,
+        !model.lowercased().hasPrefix("sk-"), !imgModel.lowercased().hasPrefix("sk-")
+      else {
+        feedback("请先填写有效的接口地址和对话模型。", kind: "test")
+        return
+      }
+      if simulated && !Self.isLoopback(u.host) {
+        feedback("测试模式只允许回环地址。", kind: "test")
+        return
+      }
+      let host = u.absoluteString
+      var token = keyInput
+      if token.isEmpty {
+        if stored.host == host && stored.hasKey {
+          guard !simulated, let saved = Keychain.read(host: host), !saved.isEmpty else {
+            feedback(LinkError.invalidKey.message, kind: "test")
+            return
+          }
+          token = saved
+        } else if stored.host != host && stored.hasKey {
+          feedback("更换了对话接口地址，请填写密钥后再测试。", kind: "test")
+          return
+        }
+      }
+      var resolvedImg: (URL, String)?
+      if !imgModel.isEmpty {
+        switch resolveImageTarget(
+          chatEndpoint: u, chatToken: token, imageHostInput: rawImgHost, imageKeyInput: imgKeyInput)
+        {
+        case .ok(let u, let tk): resolvedImg = (u, tk)
+        case .err(let msg):
+          feedback(msg, kind: "test")
+          return
+        }
+      }
+      busy = true
+      var initialTest: Map = [
+        "testing": true,
+        "chat": ["model": model, "status": "wait", "detail": "正在检测连通性…"],
+      ]
+      if !imgModel.isEmpty {
+        initialTest["image"] = ["model": imgModel, "status": "wait", "detail": "等待对话测试完成…"]
+      }
+      feedback("正在测试对话模型 \(model)…", kind: "testProgress", more: ["test": initialTest])
+      Task { @MainActor in
+        let (chatOK, _, chatDetail) = await Self.testChatEndpoint(endpoint: u, model: model, token: token)
+        var result: Map = [
+          "testing": false,
+          "chat": ["model": model, "ok": chatOK, "status": chatOK ? "ok" : "fail", "detail": chatDetail],
+        ]
+        if let (imgURL, imgToken) = resolvedImg, !imgModel.isEmpty {
+          result["testing"] = true
+          result["image"] = ["model": imgModel, "status": "wait", "detail": "正在测试生图（可能需要数秒）…"]
+          feedback("正在测试生图模型 \(imgModel)…", kind: "testProgress", more: ["test": result])
+          let imgStart = Date()
+          do {
+            let genReq = ImageGenRequest(
+              chatEndpoint: imgURL, model: imgModel, token: imgToken,
+              prompt: "一朵清晨阳光下的白色山茶花特写，叶片沾着细小露珠，柔和自然光，浅景深写实摄影，无文字水印。",
+              referenceDataURL: nil, simulated: self.simulated)
+            let (rawBytes, _) = try await genReq.run()
+            let sec = String(format: "%.1f", Date().timeIntervalSince(imgStart))
+            if let img = NSImage(data: rawBytes), let rep = img.representations.first {
+              let w = rep.pixelsWide > 0 ? rep.pixelsWide : Int(img.size.width)
+              let h = rep.pixelsHigh > 0 ? rep.pixelsHigh : Int(img.size.height)
+              result["image"] = ["model": imgModel, "ok": true, "status": "ok", "detail": "生图正常（\(w)×\(h) · \(sec)s）"]
+            } else {
+              result["image"] = ["model": imgModel, "ok": false, "status": "fail", "detail": "返回数据无法解码为图片"]
+            }
+          } catch {
+            let sec = String(format: "%.1f", Date().timeIntervalSince(imgStart))
+            let reason = (error as? LinkError)?.message ?? (error as? MediaError)?.message ?? "生图接口暂不可用"
+            result["image"] = ["model": imgModel, "ok": false, "status": "fail", "detail": "\(reason)（\(sec)s）"]
+          }
+          result["testing"] = false
+        }
+        self.busy = false
+        let imgOK = (result["image"] as? Map)?["ok"] as? Bool ?? true
+        let summary = chatOK && imgOK
+          ? (imgModel.isEmpty ? "对话接口测试通过。" : "对话与生图接口均测试通过。")
+          : (!chatOK ? "对话接口测试未通过，请查看下方详情。" : "对话可用，但生图模型测试未通过，请查看下方详情。")
+        feedback(summary, kind: "test", more: ["test": result])
+      }
     case "apiSend":
       guard let requestID = cmd["requestID"] as? String, UUID(uuidString:requestID) != nil,
         !sentRequests.contains(requestID), let endpoint = Self.normalized(stored.host),
@@ -381,15 +713,24 @@ final class Link {
         return
       }
       let id = integer(cmd["id"])
-      let q = string(cmd["value"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      let imageToken = string(cmd["imageToken"])
+      let hasImage = !imageToken.isEmpty
+      let imageDataURL: String? = hasImage ? media.stagedDataURL(imageToken) : nil
+      if hasImage && imageDataURL == nil {
+        feedback("附图已失效，请重新选择图片后再发送。")
+        return
+      }
+      let rawQ = Self.cleanQuery(string(cmd["value"]))
+      let q = rawQ.isEmpty && hasImage ? "（发来一张图片）" : rawQ
+      let canImagine = !self.imageModel.isEmpty
       guard (1...160).contains(q.count), !stored.host.isEmpty, !stored.model.isEmpty,
-        let raw = store.js("prepareStory", [id, q, string(cmd["state"])])?.toString(), let data = object(raw),
+        let raw = store.js("prepareStory", [id, q, string(cmd["state"]), hasImage, canImagine])?.toString(), let data = object(raw),
         data["system"] is String, data["context"] is String
       else {
         feedback("来信已有新进展或内容无效，请查看这封信后再发送。")
         return
       }
-      if simulated && !["127.0.0.1", "localhost", "[::1]"].contains(endpoint.host ?? "") {
+      if simulated && !Self.isLoopback(endpoint.host) {
         feedback("测试只允许回环地址。")
         return
       }
@@ -406,14 +747,15 @@ final class Link {
       busy = true
       let expected = string(cmd["state"])
       let epoch = integer(data["epoch"])
+      let currentImgModel = self.imageModel
       Task { @MainActor in
         var force = false, retried = false, passes = 0, spent = 0
-        func plan() -> Map? {
-          guard let raw = store.js("budgetStory",[id,q,expected,self.window,force])?.toString(),
+        @MainActor func plan() -> Map? {
+          guard let raw = store.js("budgetStory",[id,q,expected,self.window,force,hasImage,canImagine])?.toString(),
                 let result = object(raw), integer(result["epoch"]) == epoch else {return nil}
           return result
         }
-        func fail(_ message: String) {
+        @MainActor func fail(_ message: String) {
           self.busy = false
           feedback(message)
         }
@@ -430,14 +772,16 @@ final class Link {
           }
           let body = digest ?? packet
           let request = StoryRequest(endpoint:endpoint,model:self.stored.model,token:key,
-            context:string(body["context"]),system:string(body["system"]),maxTokens:digest == nil ? 1024 : 768)
+            context:string(body["context"]),system:string(body["system"]),
+            maxTokens:digest == nil ? (canImagine ? 1500 : 1024) : 768,
+            imageDataURL: digest == nil ? imageDataURL : nil)
           var next = self.stored
           next.used = self.count + 1
           next.day = self.day
           do {try self.persist(next)} catch {fail("无法保存请求次数，草稿已保留。");return}
           if digest != nil { feedback("",kind:"compressing") }
           do {
-            let (answer,tokens,memory) = try await request.run()
+            let (answer,tokens,memory,imagePrompt) = try await request.run()
             spent += tokens
             guard let current = plan() else {fail(changed);return}
             if let work = digest {
@@ -461,9 +805,74 @@ final class Link {
             }
             var value: Map = ["q":q,"a":answer,"tokens":spent]
             if let memory = memory {value["memory"] = memory}
+            var genCommittedID: String?
+            var imgNotice = ""
+            let autoIntent = Self.shouldAutoImagine(query: q, reply: answer)
+            if !currentImgModel.isEmpty, (imagePrompt != nil || autoIntent) {
+              feedback("", kind: "imagining")
+              var finalPrompt = imagePrompt ?? ""
+              if finalPrompt.isEmpty || (!self.simulated && finalPrompt.count < 75) {
+                let expanded = await Self.expandImagePrompt(
+                  endpoint: endpoint, model: self.stored.model, token: key,
+                  context: request.context, query: q, reply: answer, seed: finalPrompt)
+                if store.js("allowedStory", [id, expanded])?.toBool() == true {
+                  finalPrompt = expanded
+                }
+              }
+              if !finalPrompt.isEmpty, store.js("allowedStory", [id, finalPrompt])?.toBool() == true {
+                switch self.resolveImageTarget(chatEndpoint: endpoint, chatToken: key) {
+                case .err(let msg):
+                  imgNotice = "文字已送达，配图未能生成：" + msg
+                case .ok(let imgEndpoint, let imgToken):
+                  var imgNext = self.stored
+                  imgNext.used = self.count + 1
+                  imgNext.day = self.day
+                  try? self.persist(imgNext)
+                  do {
+                    let genReq = ImageGenRequest(
+                      chatEndpoint: imgEndpoint, model: currentImgModel, token: imgToken,
+                      prompt: finalPrompt, referenceDataURL: nil, simulated: self.simulated)
+                    let (rawBytes, _) = try await genReq.run()
+                    let savedGen = try media.saveGenerated(rawBytes)
+                    genCommittedID = savedGen.id
+                    value["gen"] = ["id": savedGen.id, "w": savedGen.w, "h": savedGen.h]
+                  } catch {
+                    imgNotice = "文字已送达，配图未能生成：" + ((error as? LinkError)?.message ?? (error as? MediaError)?.message ?? "接口暂不可用")
+                  }
+                }
+              }
+            } else if currentImgModel.isEmpty && autoIntent {
+              imgNotice = "提示：在「设置 → 自选接口」填写生图模型并保存后，这类回复会自动附带图片。"
+            }
+            guard plan() != nil else {
+              if let gid = genCommittedID { media.deleteFile(gid) }
+              fail(changed)
+              return
+            }
+            var committedID: String?
+            if hasImage {
+              do {
+                let saved = try media.commit(imageToken)
+                committedID = saved.id
+                value["img"] = ["id": saved.id, "w": saved.w, "h": saved.h]
+              } catch {
+                if let gid = genCommittedID { media.deleteFile(gid) }
+                fail((error as? MediaError)?.message ?? MediaError.ioFailed.message)
+                return
+              }
+            }
+            let beforeCount = ((store.snapshot()["letters"] as? [Map])?.first(where: { integer($0["id"]) == id })?["online"] as? [Map])?.count ?? 0
             append(["type":"online","id":id,"value":value])
+            let afterCount = ((store.snapshot()["letters"] as? [Map])?.first(where: { integer($0["id"]) == id })?["online"] as? [Map])?.count ?? 0
+            if afterCount <= beforeCount {
+              if let cid = committedID { media.deleteFile(cid) }
+              if let gid = genCommittedID { media.deleteFile(gid) }
+              fail("消息未能写入本地记录，草稿已保留。")
+              return
+            }
             self.busy = false
-            feedback(passes == 0 ? "" : "已整理较早的聊天，原话保留在本机。",more:["ok":true])
+            let note = !imgNotice.isEmpty ? imgNotice : (passes == 0 ? "" : "已整理较早的聊天，原话保留在本机。")
+            feedback(note, more:["ok":true])
             return
           } catch LinkError.server(413) where !retried && self.window > 0 {
             retried = true
@@ -477,6 +886,193 @@ final class Link {
           }
         }
         fail(changed)
+      }
+    case "apiCompress":
+      guard let endpoint = Self.normalized(stored.host), !stored.model.isEmpty,
+        string(cmd["host"]) == stored.host, string(cmd["model"]) == stored.model
+      else {
+        feedback("请先保存自选接口后再压缩上下文。", kind: "compress")
+        return
+      }
+      if simulated && !Self.isLoopback(endpoint.host) {
+        feedback("测试只允许回环地址。", kind: "compress")
+        return
+      }
+      let id = integer(cmd["id"])
+      let expected = string(cmd["state"])
+      let limit = max(4096, self.window)
+      guard let raw = store.js("budgetStory", [id, "整理上下文", expected, limit, true, false, false])?.toString(),
+        let initial = object(raw)
+      else {
+        feedback("当前对话暂不可压缩。", kind: "compress")
+        return
+      }
+      guard initial["digest"] is Map else {
+        feedback("当前对话较短或已压缩到最新，无需重复整理。", kind: "compress")
+        return
+      }
+      var key = ""
+      if stored.hasKey {
+        guard !simulated, let saved = Keychain.read(host: stored.host), !saved.isEmpty else {
+          feedback(LinkError.invalidKey.message, kind: "compress")
+          return
+        }
+        key = saved
+      }
+      let epoch = integer(initial["epoch"])
+      busy = true
+      feedback("正在统一压缩较早对话上下文…", kind: "compress")
+      Task { @MainActor in
+        var passes = 0
+        @MainActor func finish(_ msg: String) {
+          self.busy = false
+          feedback(msg, kind: "compress")
+        }
+        while passes < 4,
+          let raw = store.js("budgetStory", [id, "整理上下文", expected, limit, true, false, false])?.toString(),
+          let packet = object(raw), integer(packet["epoch"]) == epoch,
+          let work = packet["digest"] as? Map
+        {
+          let request = StoryRequest(
+            endpoint: endpoint, model: self.stored.model, token: key,
+            context: string(work["context"]), system: string(work["system"]), maxTokens: 768)
+          var next = self.stored
+          next.used = self.count + 1
+          next.day = self.day
+          do { try self.persist(next) } catch { finish("无法保存请求次数。"); return }
+          do {
+            let (answer, _, _, _) = try await request.run()
+            guard store.js("verifyDigest", [answer])?.toBool() == true else {
+              finish("纪要格式异常，原对话保留不变。")
+              return
+            }
+            let value: Map = [
+              "epoch": epoch, "key": string(work["key"]),
+              "ids": work["ids"] ?? [], "text": answer,
+            ]
+            append(["type": "saveDigest", "id": id, "value": value])
+            passes += 1
+            if !store.warning.isEmpty { finish("压缩未能写入本地。"); return }
+          } catch {
+            finish((error as? LinkError ?? .unavailable).message)
+            return
+          }
+        }
+        finish(passes > 0 ? "已统一压缩较早对话上下文，原文完整保留在本机。" : "当前对话已压缩到最新。")
+      }
+    case "apiImagine":
+      guard let requestID = cmd["requestID"] as? String, UUID(uuidString: requestID) != nil,
+        !sentRequests.contains(requestID), let endpoint = Self.normalized(stored.host),
+        string(cmd["host"]) == stored.host, !imageModel.isEmpty,
+        string(cmd["imageModel"]) == imageModel
+      else {
+        feedback("请先在「设置 → 自选接口」里填写生图模型（如 qwen-image / gpt-image-1）。")
+        return
+      }
+      let id = integer(cmd["id"])
+      let prompt = Self.cleanQuery(string(cmd["value"]))
+      let imageToken = string(cmd["imageToken"])
+      let hasRef = !imageToken.isEmpty
+      let refDataURL: String? = hasRef ? media.stagedDataURL(imageToken) : nil
+      if hasRef && refDataURL == nil {
+        feedback("参考图已失效，请重新选择图片后再试。")
+        return
+      }
+      guard (1...160).contains(prompt.count),
+        store.js("prepareStory", [id, prompt, string(cmd["state"]), hasRef])?.toString().isEmpty == false,
+        store.js("allowedStory", [id, prompt])?.toBool() == true
+      else {
+        feedback("画面描述无效或超出了当前内容边界，请修改后再试。")
+        return
+      }
+      if simulated && !Self.isLoopback(endpoint.host) {
+        feedback("测试只允许回环地址。")
+        return
+      }
+      var key = ""
+      if stored.hasKey {
+        guard !simulated, let saved = Keychain.read(host: stored.host), !saved.isEmpty else {
+          feedback(LinkError.invalidKey.message)
+          return
+        }
+        key = saved
+      }
+      let imgEndpoint: URL
+      let imgToken: String
+      switch resolveImageTarget(chatEndpoint: endpoint, chatToken: key) {
+      case .ok(let u, let tk):
+        imgEndpoint = u
+        imgToken = tk
+      case .err(let msg):
+        feedback(msg)
+        return
+      }
+      sentRequests.append(requestID)
+      if sentRequests.count > 64 { sentRequests.removeFirst() }
+      busy = true
+      let expected = string(cmd["state"])
+      let currentImgModel = imageModel
+      Task { @MainActor in
+        @MainActor func fail(_ message: String) {
+          self.busy = false
+          feedback(message)
+        }
+        var next = self.stored
+        next.used = self.count + 1
+        next.day = self.day
+        do { try self.persist(next) } catch {
+          fail("无法保存请求次数，草稿已保留。")
+          return
+        }
+        var finalPrompt = prompt
+        if !self.simulated && prompt.count < 85 && !self.stored.model.isEmpty {
+          let ctxRaw = store.js("prepareStory", [id, prompt, expected, hasRef, true])?.toString() ?? ""
+          let ctxStr = (object(ctxRaw)?["context"] as? String) ?? ""
+          let expanded = await Self.expandImagePrompt(
+            endpoint: endpoint, model: self.stored.model, token: key,
+            context: ctxStr, query: prompt, reply: "", seed: prompt)
+          if store.js("allowedStory", [id, expanded])?.toBool() == true {
+            finalPrompt = expanded
+          }
+        }
+        let genReq = ImageGenRequest(
+          chatEndpoint: imgEndpoint, model: currentImgModel, token: imgToken,
+          prompt: finalPrompt, referenceDataURL: refDataURL, simulated: self.simulated)
+        do {
+          let (rawBytes, _) = try await genReq.run()
+          guard store.js("prepareStory", [id, prompt, expected, hasRef])?.toString().isEmpty == false
+          else {
+            fail("对话有变动，本次生成的图片未写入，草稿已保留。")
+            return
+          }
+          let savedGen = try media.saveGenerated(rawBytes)
+          var value: Map = [
+            "q": prompt,
+            "a": "画好了，您看看这张怎么样。",
+            "tokens": 0,
+            "gen": ["id": savedGen.id, "w": savedGen.w, "h": savedGen.h],
+          ]
+          var refCommittedID: String?
+          if hasRef {
+            if let savedRef = try? media.commit(imageToken) {
+              refCommittedID = savedRef.id
+              value["img"] = ["id": savedRef.id, "w": savedRef.w, "h": savedRef.h]
+            }
+          }
+          let beforeCount = ((store.snapshot()["letters"] as? [Map])?.first(where: { integer($0["id"]) == id })?["online"] as? [Map])?.count ?? 0
+          append(["type": "online", "id": id, "value": value])
+          let afterCount = ((store.snapshot()["letters"] as? [Map])?.first(where: { integer($0["id"]) == id })?["online"] as? [Map])?.count ?? 0
+          if afterCount <= beforeCount {
+            media.deleteFile(savedGen.id)
+            if let rid = refCommittedID { media.deleteFile(rid) }
+            fail("图片未能写入本地记录，草稿已保留。")
+            return
+          }
+          self.busy = false
+          feedback("", more: ["ok": true])
+        } catch {
+          fail((error as? LinkError)?.message ?? (error as? MediaError)?.message ?? LinkError.unavailable.message)
+        }
       }
 
     default: break

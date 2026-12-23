@@ -30,8 +30,8 @@
           }
           pulse(["type": "invite", "id": i])
           pulse(["type": "start"])
-          quick(assistant: true)
-          quickAction("visit")
+          pulse(["type": "visit"])
+          quick()
           await waitMillis(350)
           let first = quickPanel.mailID
           if repeats {
@@ -68,8 +68,8 @@
           pulse(["type": "accept"])
         }
         pulse(["type": "start"])
-        quick(assistant: true)
-        quickAction("visit")
+        pulse(["type": "visit"])
+        quick()
         let last = quickPanel.mailID
         quickAction("defer")
         await waitMillis(300)

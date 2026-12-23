@@ -9,7 +9,7 @@ def read(p):
 def encode(b):
     return base64.b64encode(b).decode()
 def url(p):
-    if p.endswith('.png'):
+    if p.endswith(('.png','.jpg')):
         images[p]=encode((pages/p).read_bytes())
         return '__LOCAL_IMAGE_'+p+'__'
     kind='image/svg+xml' if p.endswith('.svg') else 'image/png'
@@ -24,7 +24,7 @@ def embed(name):
         page=page.replace('src="assistant-still.png"','src="'+url('assistant-still.png')+'"')
     def style(m):
         css=read(m[1])
-        css=re.sub(r'url\(([\w.-]+\.(?:svg|png))\)',lambda a:'url('+url(a[1])+')',css)
+        css=re.sub(r'url\(([\w.-]+\.(?:svg|png|jpg))\)',lambda a:'url('+url(a[1])+')',css)
         return '<style>'+css+'</style>'
     def inline(m):
         source=read(m[1])

@@ -52,12 +52,23 @@
 .option b{font-size:14px;font-weight:540}
 .option .switches{width:220px;flex:none}
 .option .switches button{font-size:12px;height:31px}
+.option .sceneSelect{width:220px;flex:none;height:34px;border-radius:11px;padding:0 10px;background:#0a1c31b8;border:1px solid var(--line2);color:var(--light);font-size:12.5px;cursor:pointer}
+.option .sceneSelect:hover{border-color:#98ecff80;background:#102944d6}
 .option>.gap{flex:none}
 .switch{flex:none;width:42px;height:25px;padding:3px;box-shadow:inset 0 0 0 1px var(--line2);border-radius:14px;background:#020f1e5e}
 .switch i{display:block;width:19px;height:19px;border-radius:50%;box-shadow:0 2px 4px #0004,inset 0 1px 0 #fff;background:linear-gradient(160deg,white,#bfccd9);transition:transform .29s var(--pop)}
 .switch.set{background:#5ddff0}
 .switch.set i{transform:translateX(17px);background:white}
 .safety{color:#b0fbff;background:#1f8d9e17}
+.testCard{display:flex;flex-direction:column;gap:9px;padding:13px 15px;border-radius:15px;background:#071728a6;border:1px solid #9bdcff2b;-webkit-user-select:text;user-select:text}
+.testRow{display:flex;align-items:flex-start;gap:10px}
+.testBadge{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none;margin-top:2px;background:#86d8f522;color:#9deeff}
+.testRow.ok .testBadge{background:#34d3992e;color:#6ef5be}
+.testRow.fail .testBadge{background:#f59e0b2e;color:#ffbf7a}
+.testRow b{display:block;font-size:13px;color:#e7f6ff;font-weight:560}
+.testRow small{display:block;margin-top:2px;font-size:12px;line-height:1.55;color:#b8d2e4;overflow-wrap:anywhere}
+.testRow.fail small{color:#ffd2a3}
+.isTesting{opacity:.65;pointer-events:none}
 .fields .guide{display:block;border-top:1px solid var(--line);margin-top:8px;padding-top:20px}
 .fields .guide>section{padding:8px 0 18px}
 .fields .guide .caption+p{margin-top:8px}

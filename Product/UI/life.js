@@ -96,7 +96,7 @@ const Life=(()=>{
   for(const a of s.history.slice(0,24).reverse()){
    record(s,a);
    for(const id of a.aside)remember(s,a,'c'+id);
-   const m=s.letters.find(m=>m.shift===a.id&&!m.who);
+   const m=s.letters.find(m=>m.shift===a.id&&!m.who&&(!m.custom||m.custom.same));
    if(m)meal(s,a,m);
   }
  }
@@ -308,7 +308,7 @@ const Life=(()=>{
  }
  function current(s,shift,at){
    const a=s.active,p=s.prefs,v=a?.office?.at(-1);
-   if(!a||a.id!==shift||a.paused||a.hush>a.elapsed||!p.mode||p.peeks!==1||p.privacy||p.compact||!p.loft||v?.at!==at||v.filed||v.greeted||v.extra||a.elapsed-at>=48||!v.scene?.lines||v.scene.pair.some(i=>s.muted.includes(i)))return;
+   if(!a||a.id!==shift||a.paused||a.hush>a.elapsed||!p.mode||p.peeks!==1||p.privacy||p.compact||v?.at!==at||v.filed||v.greeted||v.extra||a.elapsed-at>=48||!v.scene?.lines||v.scene.pair.some(i=>s.muted.includes(i)))return;
    return v;
  }
  // Build a fresh allowlisted context. No user input, timestamps, drafts or earlier model outputs.
@@ -418,7 +418,7 @@ const Conversation=(()=>{
    const editing=end||/改成|改到|改在|换成|挪到|还是改|现在改/.test(q);
    const id=editing&&old&&(pool.length===1||score(q,old.summary)>score(q,pool[1].summary))?old.id:0;
    if(end&&!id)return [];
-   const quote=q.replace(/[。！]+$/,'').replace(/^请?记住[，,：:]?/,'');
+   const quote=q.replace(/\s+/g,' ').trim().replace(/[。！]+$/,'').replace(/^请?记住[，,：:]?/,'');
    if(/取消|作废|改天再说/.test(q)&&!end)return [];
    if(!quote||quote.length>54)return [];
    const next=kind!=='约定'?'':i===0?'博士，您上回说「'+quote+'」。我还惦记着呢，咱们还照原来的安排吗？':
@@ -492,7 +492,30 @@ const Conversation=(()=>{
        n.imported=true;
        if(n.kind==='经历')n.due=Math.max(n.due,day(Date.now()));
      }
-     if(old)book.splice(book.indexOf(old),1);
+     if(old){
+       if(old.log?.length||old.stage||old.told){
+         if(old.log?.length)n.log=old.log;
+         if(old.thread)n.thread=old.thread;
+         if(!n.plot&&old.plot)n.plot=old.plot;
+         if(!n.next&&old.next&&(old.log?.some(r=>r.key==='offer')||old.stage))n.next=old.next;
+         if(old.told)n.told=old.told;
+         if(old.after)n.after=old.after;
+         if(old.turns!=null)n.turns=old.turns;
+         if(old.started!=null)n.started=old.started;
+         if(old.startedIn!=null)n.startedIn=old.startedIn;
+         if(old.finished!=null)n.finished=old.finished;
+         if(old.stage){
+           n.stage=kind==='取消'?'stop':kind==='完成'?'done':old.stage;
+           if(n.stage==='done'&&n.finished==null)n.finished=s.active?.id||s.next-1;
+         }
+       }
+       if(s.active?.chatOpening===old.id)s.active.chatOpening=n.id;
+       for(const x of s.letters)if(x.custom?.privateNote===old.id){
+         if(old.next)x.custom.voice=old.next;
+         x.custom.privateNote=n.id;
+       }
+       book.splice(book.indexOf(old),1);
+     }
      book.unshift(n);
      db.by[i]=book;
    }
@@ -502,7 +525,11 @@ const Conversation=(()=>{
    for(const book of Object.values(db.by)){
      const index=book.findIndex(n=>n.id===id);
      if(index<0)continue;
-     for(const m of s.letters)if(book[index].sources.includes(m.id))checkpoint(s,m);
+     const note=book[index];
+     for(const m of s.letters){
+       if(note.sources.includes(m.id))checkpoint(s,m);
+       if(note.sourceMail===m.id&&note.sourceTurn>0&&m.online[note.sourceTurn-1])m.online[note.sourceTurn-1].forgotten=true;
+     }
      book.splice(index,1);db.epoch++;delete db.digests;
      return true;
    }
@@ -510,8 +537,9 @@ const Conversation=(()=>{
  }
  const affected=(n,mail)=>!mail||n.sources.includes(mail.id)||n.thread===mail.id;
  function impact(s,mail){
-   const entries=Object.values(s.dialogue.by).flat().filter(n=>affected(n,mail));
-   const turns=(mail?[mail]:s.letters).reduce((sum,m)=>sum+m.online.length,0);
+   const list=mail?s.letters.filter(x=>x.who===mail.who):s.letters;
+   const entries=Object.values(s.dialogue.by).flat().filter(n=>!mail||list.some(l=>affected(n,l)));
+   const turns=list.reduce((sum,m)=>sum+m.online.length,0);
    return {turns,notes:entries.length,plans:entries.filter(n=>n.kind==='约定').length};
  }
  function erase(s,mail){
@@ -539,7 +567,7 @@ const Conversation=(()=>{
    let changed=false;
    for(const i of Object.keys(s.dialogue.by).map(Number)){
      if(s.muted.includes(i))continue;
-     const n=notes(s,i).find(n=>n.handoff&&n.kind==='约定'&&n.next&&!n.told&&n.shift===a.id);
+     const n=notes(s,i).find(n=>n.handoff&&n.kind==='约定'&&n.next&&!n.told&&!n.stage&&n.shift===a.id);
      if(n&&attach(s,a,i,n))changed=true;
    }
    return changed;
@@ -608,11 +636,11 @@ const Conversation=(()=>{
  }
  function offer(s,a,n,m){
    n.stage='offer';n.thread=m.id;n.told=a.id;
-   if(m.who===0)append(s,n,m,'offer');
+   if(m.custom?.privateNote!==n.id)append(s,n,m,'offer');
  }
  function choose(s,m,choice,id){
-   const n=card(s,m),a=s.active;
-   if(!n||n.id!==id||!['go','later','stop'].includes(choice)||a?.paused)return false;
+   const n=available(s)&&m&&!s.muted.includes(m.who)?notes(s,m.who).find(x=>x.id===id&&x.plot&&x.stage==='offer'&&x.thread===m.id):null,a=s.active;
+   if(!n||!['go','later','stop'].includes(choice)||a?.paused)return false;
    if(m.custom?.privateNote&& !m.branch)m.branch='chat';
    m.read=true;
    if(a?.chatOpening===id)delete a.chatOpening;
@@ -626,7 +654,7 @@ const Conversation=(()=>{
    }else{
      append(s,n,m,choice+'Choice','out');
      n.stage=choice;
-     if(choice==='later'){n.told=0;n.shift=a?.id||s.next-1;n.due=day(a?a.started+a.elapsed*1000:Date.now())}
+     if(choice==='later'){n.handoff=false;n.told=0;n.shift=a?.id||s.next-1;n.due=day(a?a.started+a.elapsed*1000:Date.now())}
      else if(n.kind==='约定')n.kind='取消';
    }
    return true;

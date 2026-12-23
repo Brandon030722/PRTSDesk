@@ -14,6 +14,7 @@ if [[ ! -s Art/DeskIcon.png || "${REBUILD_ICON:-0}" == 1 ]]; then
   node QA/icon.cjs
 fi
 base="$bundle/Contents"
+rm -rf "$base/Resources/Pages"
 mkdir -p "$base/MacOS" "$base/Resources/Pages" Build/PRTSDesk.iconset
 if [[ ! -s Build/PRTSDesk.icns || Art/DeskIcon.png -nt Build/PRTSDesk.icns ]]; then
   for w in 16 32 128 256 512; do

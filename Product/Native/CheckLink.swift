@@ -23,7 +23,7 @@
       func tell(_ cmd: Map) {
         result = [:]
         link.handle(
-          cmd, store: store, notify: { message in result = message },
+          cmd, store: store, media: media, notify: { message in result = message },
           append: { [weak self] cmd in self?.pulse(cmd) })
       }
       tell(["type": "apiSave", "host": host + "/reply", "model": "test-model", "key": ""])

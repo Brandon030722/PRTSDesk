@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const page=$('page'),layer=$('layer'),drafts=new Map();
-let frame=null,state=null,link={},activePage='home',modal='',tab='general',viewOn=true,selection=0,person=0,logId=0,jobFilter=-1,search='',subList=0,tag='all',picked=0,trail='',word='',pending=null,ephemeral=null;
+let frame=null,state=null,link={},activePage='home',modal='',tab='general',viewOn=true,selection=0,person=0,logId=0,jobFilter=-1,search='',subList=0,noteTab=0,tag='all',picked=0,trail='',word='',pending=null,ephemeral=null;
 const noteDrafts=new Map();
 let workDraft='',taskDraft=0,editor=null,customTime=0,isTyping=false,memo='',tipTimer=0,lastSettings='';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,8 +24,8 @@ const quietLabel=['静默','轻声','热闹'],quietIcon=['quiet','bell','loud'];
 const query=()=>state.letters.find(m=>m.id===selection);
 function header(){
   const text=`<div class="mast" data-drag="true">${prism}<b>PRTS</b><span>博士值班室</span></div>
-    <nav aria-label="主导航">${[['home','值班'],['mail','通讯'],['life','舰内'],['users','干员'],['note','手记']].map(([key,text],idx)=>idbtn('nav',icon(key)+text+(key==='mail'&&frame.unread&&!frame.prefs.privacy?'<sup class="unreadCount">'+Math.min(99,frame.unread)+'</sup>':''),key,activePage===key?'now':'','title="'+text+'　⌘'+(idx+1)+'" '+(activePage===key?'aria-current="page"':''))).join('')}${idbtn('notebook',icon('book')+'记忆',-1,'bookOpen','aria-label="全部记忆" title="全部记忆　⌘6"')}</nav>
-    <div class="tools">${idbtn('tour',icon('tutorial',17)+'<span>教程</span>',0,'tourOpen','aria-label="高亮教程" title="高亮教程"')}${round('nav','sliders','偏好设置','prefs',activePage==='prefs'?'now':'')}${round('close','min','收回桌角')}</div>`;
+    <nav aria-label="主导航">${[['home','值班'],['mail','通讯'],['users','干员'],['note','手记']].map(([key,text],idx)=>idbtn('nav',icon(key)+text+(key==='mail'&&frame.unread&&!frame.prefs.privacy?'<sup class="unreadCount">'+Math.min(99,frame.unread)+'</sup>':''),key,activePage===key?'now':'','title="'+text+'　⌘'+(idx+1)+'" '+(activePage===key?'aria-current="page"':''))).join('')}</nav>
+    <div class="tools">${round('nav','sliders','偏好设置','prefs',activePage==='prefs'?'now':'')}${round('close','min','收回桌角')}</div>`;
   if($('header').innerHTML!==text&&$('header').dataset.render!==activePage+'_'+frame.unread+'_'+frame.prefs.privacy){
     $('header').innerHTML=text;$('header').dataset.render=activePage+'_'+frame.unread+'_'+frame.prefs.privacy;
   }
@@ -33,26 +33,24 @@ function header(){
 function showIntro(){
   const a=state.active,r=state.history[0],p=state.prefs;
   const greeting=Assistant.greet(p,state.next-1,frame.now);
-  const running=frame.active;
   let title=greeting.title,note=greeting.note;
   if(state.report&&r){title='辛苦了，博士。';note=r.endNote}
   else if(a){title=a.paused?'先歇一会儿吧。':a.hush>a.elapsed?'这会儿，交给我。':'博士，我在。';note=Assistant.onDuty(a,p.tone,state)}
   else if(state.rest){title='一起去走走吧。';note='终端留在桌上就好。休息结束后，我们再决定下一件事。'}
-  const source=a&&note&&note===Conversation.greeting(state,a)&&Conversation.shown(state,0,a.chatOpening)?.sources.at(-1);
-  const echo=a?.echo||state.reminder;
-  const buddy=a?a.buddy:state.report?r?.buddy:state.buddy;
+  const openNote=a&&note&&note===Conversation.greeting(state,a)&&Conversation.shown(state,0,a.chatOpening);
+  const source=openNote&&(openNote.thread||openNote.sources.at(-1));
   return `<section class="welcome">
       <div>
-      ${idbtn('scene',`<i class="pip"></i>罗德岛&ensp;·&ensp;博士办公室<time id="wall">${hhmm(frame.now)}</time>${icon(Flow.night?'job7':'sun',14)}`,undefined,'location','title="点击切换日夜布景"')}
-      ${echo&&!state.report?idbtn('echo',icon('book',15)+'<span>上班回音　'+esc(echo)+'</span>'+icon('next',14),undefined,'timelinePeek'):''}${keepsakes()}
+      ${idbtn('scene',`<i class="pip"></i>罗德岛&ensp;·&ensp;博士办公室<time id="wall">${hhmm(frame.now)}</time><span id="periodTag" class="periodTag">${Flow.period.label}</span><span id="periodIcon">${icon(Flow.period.icon,14)}</span>`,undefined,'location','title="'+(p.scene?'当前固定预览：'+Flow.period.label+' · 点击切换时段或回到按系统时间':'按系统时间自动切换 · 点击可预览其他时段')+'"')}
+      ${keepsakes()}
       </div>
       <div class="greeting">
-        <div class="row from">${idbtn('profile','',0,'assistantFace','aria-label="阿米娅档案"')}<span class="badge">首席助理</span>阿米娅<i></i>${buddy>0?idbtn('profile',icon('users',13)+'搭档 · '+esc(crew[buddy].name),buddy,'partner'):'<span class="eyebrow">AMIYA</span>'}</div>
+        <div class="row from">${idbtn('profile','',0,'assistantFace','aria-label="阿米娅档案"')}<span class="badge">首席助理</span>阿米娅<i></i><span class="eyebrow">AMIYA</span></div>
         <h1>${esc(title)}</h1>
         <p id="words">${esc(note)}</p>
         <div class="buttons">
-          ${source?btn('read','接着聊','message',source,'pill'):btn('direct','发消息','message',0,'pill')+btn('talk','陪我一会儿',null,null,'pill')}
-          ${a?btn('log','舰内进展','signal',null,'pill'):state.report?btn('log','当班记录','note',null,'pill'):btn('work','工作清单'+(state.work.filter(w=>!w.done).length?' · '+state.work.filter(w=>!w.done).length:''),'list',null,'pill')}
+          ${source?btn('read','接着聊','message',source,'pill'):btn('direct','发消息','message',0,'pill')}
+          ${a?btn('log','本班进展','signal',null,'pill'):state.report?btn('log','本班记录','note',null,'pill'):btn('work','工作清单'+(state.work.filter(w=>!w.done).length?' · '+state.work.filter(w=>!w.done).length:''),'list',null,'pill')}
         </div>
       </div>
     </section>`;
@@ -100,12 +98,12 @@ function updateMinutes(n){
   }
 }
 function saveMinutes(n){
-  customTime=0;
-  if(state.prefs.minutes!==n)pref('minutes',n);
+  if(state.prefs.minutes!==n){customTime=n;pref('minutes',n)}
+  else customTime=0;
 }
 function live() {
   const a=state.active,r=state.rest,current=a||r;
-  const m=Desk.currentMail(state)||state.letters.find(m=>m.shift===a?.id);
+  const m=Desk.currentMail(state)||state.letters.find(m=>m.shift===a?.id&&(!m.custom?.direct||m.online.length));
   const stage=a?.timeline.at(-1);
   if(!current)return '';
   return `<section class="glass console live">
@@ -135,7 +133,7 @@ function report(){
    </section>`;
 }
 function home(){
-  return `<div class="home">${showIntro()}${objects()}${state.active||state.rest?live():state.report?report():plan()}</div>`;
+  return `<div class="home">${showIntro()}${state.active||state.rest?live():state.report?report():plan()}</div>`;
 }
 function timeOnly(){
   if($('remaining')){
@@ -144,6 +142,10 @@ function timeOnly(){
     $('endClock').textContent=(state.active||state.rest)?.paused?'时间已停住':endTime(frame.left/60)+(state.active?' 交班':' 休息结束');
   }
   if($('wall'))$('wall').textContent=hhmm(frame.now);
+  if($('periodTag')&&$('periodTag').textContent!==Flow.period.label){
+    $('periodTag').textContent=Flow.period.label;
+    if($('periodIcon'))$('periodIcon').innerHTML=icon(Flow.period.icon,14);
+  }
   if($('eta'))$('eta').textContent=endTime(customTime||frame.prefs.minutes);
   if($('words')&&state.active)$('words').textContent=Assistant.onDuty(state.active,state.prefs.tone,state);
   if($('nowSpent')){
@@ -172,7 +174,7 @@ function preserve(container,html,motion) {
         if(sameDraft)newField.setSelectionRange(text.start,text.end);
         else newField.setSelectionRange(newField.value.length,newField.value.length);
       }
-      if(text&&ident!=='providerKey'&&ident!=='writeInput'){newField.value=text.v;newField.setSelectionRange(text.start,text.end)}
+      if(text&&ident!=='providerKey'&&ident!=='providerImageKey'&&ident!=='writeInput'){newField.value=text.v;newField.setSelectionRange(text.start,text.end)}
       newField.focus({preventScroll:true});
     }
   }
@@ -181,12 +183,11 @@ function render(motion=false) {
   if(!state||!viewOn)return;
   if(activePage==="mail"&&Chat.deferRender())return;
   Flow.sync(frame,activePage,viewOn);header();
-  const paint=({home,life:ShipView.paint,users:contacts,mail:mailbox,note:journal,prefs:preferences})[activePage]||home;
+  const paint=({home,users:contacts,mail:mailbox,note:journal,prefs:preferences})[activePage]||home;
   preserve(page,paint(),motion);
   Flow.setupRuler($('ruler'),customTime||state.prefs.minutes,updateMinutes,saveMinutes);
   if(motion){Flow.transition(page.firstElementChild,'enter',225);if(activePage==='home')Flow.transition(page.querySelector('.console'),'pop',295)}
-  if(activePage==='home')positionItems();
-  if(activePage==='life')ShipView.bind();if(activePage==='users')bindList();
+  if(activePage==='users')bindList();
   if(activePage==='mail'){Chat.bind();if(motion)$('paperBody')?.scrollTo(0,99999)}
   if(activePage==='note')bindLogs();
   if(activePage==='prefs'&&tab==='link')bindAPI();
@@ -221,9 +222,8 @@ function renderSheet(animate) {
   bindSheet();if(modal===`notebook`)ShipView.bind(layer);Tour.reflow();
 }
 function closeSheet() {
-  Tour.stop();const book=modal==='notebook';if(book)ShipView.closeBook();modal='';page.inert=$('header').inert=false;
+  Tour.stop();const book=modal==='notebook'||modal==='eraseBook';if(book)ShipView.closeBook();modal='';page.inert=$('header').inert=false;
   layer.innerHTML='';editor=null;
-  if(book&&activePage==='life')render();
   if(trail){
     const target=trail.isConnected?trail:[...document.querySelectorAll('button[data-do]')].find(b=>b.dataset.do===trail.dataset.do&&b.dataset.v===trail.dataset.v);
     target?.focus({preventScroll:true});
@@ -232,12 +232,16 @@ function closeSheet() {
 }
 function resumeMail(){
   Folio.reset('mail');subList=0;
-  if(!query()||(!drafts.has(selection)&&pending?.id!==selection))selection=(state.letters.find(m=>!m.read)||currentOrFirst())?.id||0;
+  if(!query()||(!Chat.hasDraft(selection)&&pending?.id!==selection)){
+    const pick=state.letters.find(m=>!m.read)||currentOrFirst();
+    selection=pick?(primaryMail(pick.who)?.id||pick.id):0;
+  }
   if(selection)Folio.link('mail',selection);
 }
 function change(view,animate=true) {
   if(modal)closeSheet();
-  if(!['home','life','users','mail','note','prefs'].includes(view))view='home';
+  if(view==='life'||view==='corridor'){noteTab=1;view='note'}
+  if(!['home','users','mail','note','prefs'].includes(view))view='home';
   if(activePage==='home'&&view!=='home')Flow.ruler?.flush();
   if(view==='mail'&&activePage!=='mail')resumeMail();
   if(view==='note'&&activePage!=='note'){Folio.reset('log');logId=state.history[0]?.id||0}
@@ -245,12 +249,16 @@ function change(view,animate=true) {
   activePage=view;render(animate);readIfNeeded();
 }
 function currentOrFirst(){return Desk.currentMail(state)||state.letters[0]}
-function readIfNeeded(){if(viewOn&&activePage==='mail'&&Folio.visibleMail()&&query()&&!query().read)send('openMail',selection)}
+function readIfNeeded(){
+  if(!viewOn||activePage!=='mail'||!Folio.visibleMail())return;
+  const cur=query();if(!cur)return;
+  for(const u of state.letters)if(u.who===cur.who&&!u.read)send('openMail',u.id);
+}
 let directTarget=-1;
 function direct(i){
   if(!Life.staff.includes(i)||state.muted.includes(i)){toast('先在档案里恢复来信。');return}
   const threads=state.letters.filter(m=>m.who===i&&!m.custom?.review);
-  const mail=threads.find(m=>m.id===selection&&drafts.has(m.id))||threads.find(m=>drafts.has(m.id))||threads.find(m=>pending?.id===m.id)||threads[0];
+  const mail=threads.find(m=>m.id===selection&&Chat.hasDraft(m.id))||threads.find(m=>Chat.hasDraft(m.id))||threads.find(m=>pending?.id===m.id)||threads[0];
   if(!mail){
     if(link.localOnly){toast('离线体验请先预约来信。');return}
     directTarget=i;send('direct',i);return;
@@ -259,13 +267,15 @@ function direct(i){
 }
 function openMessage(id,turn=0) {
   if(modal)closeSheet();
-  apiOrigin=0;selection=+id||0;
-  if(!state.keep.includes(selection))subList=0;
+  apiOrigin=0;
+  const raw=state.letters.find(m=>m.id===(+id||0));
+  selection=raw&&!raw.custom?.review?(primaryMail(raw.who)?.id||raw.id):(+id||0);
+  if(raw&&!peerKept(raw.who))subList=0;
   if(!selection)Folio.reset('mail');else Folio.link('mail',selection);
   const same=activePage==='mail';activePage='mail';
   render(!same);readIfNeeded();
   if(same)Flow.transition($('paperBody'),'message');
-  const box=$('paperBody'),answer=turn&&box?.querySelectorAll('.bubble.net')[turn-1];
+  const box=$('paperBody'),targetID=raw?.id||selection,answer=turn&&box?.querySelectorAll('.bubble.net[data-mail="'+targetID+'"]')[turn-1];
   if(answer){
     const question=answer.previousElementSibling;
     const focus=question?.classList.contains('out')?question:answer;
@@ -289,7 +299,7 @@ function receive(f,s,config,nav) {
   }
   frame=f;
   if(config)link=config;
-  if(s)state=s;
+  if(s){state=s;if(customTime&&state.prefs.minutes===customTime)customTime=0}
   if(!state)return;
   if(state.active){
     const current=state.work.find(t=>t.id===state.active.work);
@@ -305,13 +315,21 @@ function receive(f,s,config,nav) {
     const target=directTarget;directTarget=-1;
     if(viewOn&&!nav){direct(target);return}
   }
-  if(ephemeral?.door && s && viewOn&&!nav) {
-    const expected=ephemeral.door;ephemeral=null;
+  if(ephemeral?.door && s && viewOn && !nav) {
+    const expected=ephemeral.door;
     const hit=state.letters.find(x=>x.id===expected);
-    if(hit){openMessage(hit.id);return}
+    if(hit){ephemeral=null;openMessage(hit.id);return}
+    if(state.nextMail>expected||!state.active||state.active.paused||f.events?.some(e=>e.kind==='notice'))ephemeral=null;
   }
   if(nav){
-    Tour.stop();viewOn=true;
+    Tour.stop();ephemeral=null;viewOn=true;
+    if(nav==='amiya'){
+      const amiya=state.letters.find(m=>m.who===0&&!m.custom?.review);
+      if(link.localOnly){openMessage(amiya?amiya.id:0);return}
+      if(state.muted.includes(0)){person=0;tag='all';jobFilter=-1;search='';change('users');toast('先在档案里恢复来信。');return}
+      if(!amiya){openMessage(0);direct(0)}else direct(0);
+      return;
+    }
     if(nav==='officeLog'){change('home');if(state.active)openSheet('log');return}
     if(nav==='mail'&&activePage==='mail')resumeMail();
     if(nav==='prefs')tab='general';
@@ -320,16 +338,26 @@ function receive(f,s,config,nav) {
   }
   if(!viewOn)return;
   Flow.sync(f,activePage,viewOn);
-  if(!s&&old){if(activePage==='life'&&Math.floor(old.now/60000)!==Math.floor(f.now/60000))render();else timeOnly();return}
+  if(!s&&old){if(activePage==='users'&&Math.floor(old.now/60000)!==Math.floor(f.now/60000)){updateList(true);timeOnly()}else timeOnly();return}
   const ended=old&&old.active&&!frame.active&&!!state.report;
   if(ended&&modal==='endAsk')closeSheet();
   if(activePage==='home'&&old?.state==='idle'&&frame.state==='idle'&&old.prefs.minutes!==frame.prefs.minutes&&old.prefs.task===frame.prefs.task&&!modal&&$('ruler')){
     // A committed throw is acknowledged without invalidating pointer capture or an in-progress edit.
     timeOnly();return;
   }
-  if(activePage==='prefs'&&tab==='link'&&$('providerHost')){header();if(modal==='notebook')renderSheet(false);Tour.reflow();if(link.lastMessage)toast(link.lastMessage);return}
+  if(modal==='eraseBook'&&!Conversation.available(state))closeSheet();
+  if(modal==='lightbox'&&state.prefs.privacy)closeSheet();
+  if(activePage==='prefs'&&tab==='link'&&$('providerHost')){
+    header();
+    if(old&&old.prefs.privacy!==frame.prefs.privacy){
+      const rc=page.querySelector('.returnChat [data-do=returnChat]');
+      const origin=state.letters.find(m=>m.id===apiOrigin);
+      if(rc&&origin)rc.innerHTML=icon('back',16)+esc(frame.prefs.privacy?'返回原对话':'回到与'+sender(origin)+'的对话');
+    }
+    if(modal==='notebook')renderSheet(false);Tour.reflow();return;
+  }
   render(old?.state!==frame.state&&activePage==='home');
-  if(modal&&!['timeInput','untilInput','note','endAsk','confirmRemove','clearOnline','forgetKey','help'].includes(modal))renderSheet(false);
+  if(modal&&!['timeInput','untilInput','note','endAsk','confirmRemove','clearOnline','forgetKey','eraseBook','lightbox','help'].includes(modal))renderSheet(false);
   if(ended&&activePage!=='home')toast('已交班，简报留在值班台。');
   if(activePage==='mail'&&old?.version!==f.version){readIfNeeded()
     if((follow||prior!==query()?.branch)&&!Chat.deferRender()){$('paperBody')?.scrollTo(0,99999);Flow.transition($('paperBody')?.lastElementChild,'message')}
@@ -338,7 +366,7 @@ function receive(f,s,config,nav) {
 function visible(on){
   viewOn=on;
   if(!on){
-    Tour.stop();clearDraftKey();if($('providerKey'))$('providerKey').value='';
+    Tour.stop();ephemeral=null;clearDraftKey();if($('providerKey'))$('providerKey').value='';if($('providerImageKey'))$('providerImageKey').value='';
     Flow.ruler?.flush();
   }
   if(frame)Flow.sync(frame,activePage,on);
@@ -355,10 +383,18 @@ function action(type,value,node){
   const n=Number(value);
   switch(type){
     case 'tour':Tour.start();break;
+    case 'tourHome':change('home',false);Tour.start();break;
     case 'close':Flow.ruler?.flush();post('hideDesk');break;
     case 'nav':if(value==='prefs')tab='general';change(value);break;
     case 'dismiss':closeSheet();break;
-    case 'scene':{const dark=Flow.night;pref('scene',dark?1:2);toast(dark?'切换到白天布景':'切换到夜间布景');break}
+    case 'scene':{
+      const cur=state.prefs.scene||0;
+      const next=(cur+1)%6;
+      pref('scene',next);
+      const label=next===0?'跟随系统时间（'+Flow.periodFor(frame.now,0).label+'）':'预览：'+Flow.periods[next-1].label;
+      toast(label);
+      break;
+    }
     case 'takeTea':case 'deskNote':case 'objectLog':case 'sticky':case 'radioLine':touchScene(type);break;
     case 'quietSheet':case 'endAsk':case 'help':case 'work':case 'log':case 'timeInput':case 'jobs':case 'echo':case 'souvenir':case 'talk':
       Flow.ruler?.flush();openSheet(type,n);break;
@@ -387,16 +423,25 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.id==='workDraft')workDraft=t.value;
+  if(t.id==='workDraft'||t.id==='workEntry')workDraft=t.value;
   if(t.id==='crewQuery'){search=t.value;updateList()}
   if(t.id==='noteText'||t.id==='carryNote')noteDrafts.set(logId,{text:$('noteText').value,carry:!!$('carryNote')?.checked});
   if(t.id==='writeInput')Chat.edit(t);
 });
+document.addEventListener('change',e=>{
+  if(e.target?.id==='sceneSelect'){
+    const v=+e.target.value;
+    pref('scene',v);
+    toast(v===0?'已切回按系统时间自动展示（'+Flow.periodFor(frame.now,0).label+'）':'已切换为：'+Flow.periods[v-1].label);
+  }
+});
 document.addEventListener('keydown',e=>{
   if(e.isComposing||e.keyCode===229)return;
   const field=e.target;
-  if(!modal&&(e.metaKey||e.ctrlKey)&&!e.altKey&&/^[1-6]$/.test(e.key)){
-    e.preventDefault();if(e.key==='6')action('notebook','-1');else change(['home','mail','life','users','note'][+e.key-1]);return;
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.key==='/'||e.key==='?')){e.preventDefault();Tour.start();return}
+  if(!modal&&(e.metaKey||e.ctrlKey)&&!e.altKey){
+    if(/^[1-5]$/.test(e.key)){e.preventDefault();if(e.key==='5')action('notebook','-1');else change(['home','mail','users','note'][+e.key-1]);return}
+    if(e.key===','){e.preventDefault();tab='general';change('prefs');return}
   }
   if((e.metaKey||e.ctrlKey)&&e.key==='f'){
     const field=(modal?layer:page).querySelector('#noteFind,#mailFind,#crewQuery,#lifeQuery,#logFind');
@@ -411,7 +456,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Enter'){
     if(!e.shiftKey&&field.id==='writeInput'){e.preventDefault();if(!e.repeat)panelAction('sendAPI');return}
-    const form={deadline:'untilStart',minuteInput:'minuteOK',workEntry:'addWork',editWork:'editOK',workDraft:'commitWork',crewQuery:'findFirst'};
+    const form={deadline:'untilStart',minuteInput:'minuteOK',workEntry:'addWork',editWork:'editOK',workDraft:'commitWork',crewQuery:'findFirst',providerHost:'applyAPI',providerModel:'applyAPI',providerKey:'applyAPI',providerImageModel:'applyAPI',providerImageHost:'applyAPI',providerImageKey:'applyAPI'};
     if(form[field.id]){e.preventDefault();if(field.id==='workDraft')finishDraft();else panelAction(form[field.id]);return}
     if((e.metaKey||e.ctrlKey)&&field.id==='noteText'){e.preventDefault();panelAction('saveNote');return}
   }
@@ -424,5 +469,5 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
 document.addEventListener('pointerdown',e=>{
   if(e.button===0&&e.target.closest('header')&&!e.target.closest('button,nav'))post('moveWindow');
 });
-window.DutyView={receive,visible,toast,apiResponse:(data)=>apiResponse(data),dismiss:()=>{if(Tour.active)Tour.stop();else if(modal)closeSheet();else post('hideDesk')}};
+window.DutyView={receive,visible,toast,apiResponse:(data)=>apiResponse(data),attachImage:(item)=>Chat.attachImage(item),canAttachImage:()=>Chat.canAttachImage(),dismiss:()=>{if(Tour.active)Tour.stop();else if(modal)closeSheet();else post('hideDesk')}};
 post('readyDesk');

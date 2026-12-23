@@ -28,12 +28,14 @@ func applyStyle(_ p: NSPanel, _ title: String, shared: Bool) {
   p.acceptsMouseMovedEvents = true
 }
 final class WebSurface: WKWebView {
+  var onPasteImage: (() -> Bool)?
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    if event.type == .keyDown,
-      event.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.command],
-      let k = event.charactersIgnoringModifiers
+    let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+    if event.type == .keyDown, mods == [.command],
+      let k = event.charactersIgnoringModifiers?.lowercased()
     {
+      if k == "v", onPasteImage?() == true { return true }
       if ["a", "x", "v", "c", "z"].contains(k) {
         let map = ["a": "selectAll:", "x": "cut:", "v": "paste:", "c": "copy:", "z": "undo:"]
         return NSApp.sendAction(NSSelectorFromString(map[k]!), to: nil, from: self)
@@ -73,12 +75,13 @@ final class WorkPanel: SimplePanel {
   var onClose: (() -> Void)?
   override func cancelOperation(_ sender: Any?) { onClose?() }
   override func performKeyEquivalent(with e: NSEvent) -> Bool {
-    let flags = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
-    if flags == [.command] && e.charactersIgnoringModifiers == "w" {
+    let flags = e.modifierFlags.intersection([.command, .option, .control, .shift])
+    let key = e.charactersIgnoringModifiers?.lowercased()
+    if flags == [.command] && key == "w" {
       onClose?()
       return true
     }
-    if flags == [.command] && e.charactersIgnoringModifiers == "q" {
+    if flags == [.command] && key == "q" {
       NSApp.terminate(nil)
       return true
     }
@@ -158,8 +161,8 @@ final class SceneCard: NSView {
   func resize(_ size: NSSize, zoom: CGFloat, mini: Bool) {
     frame.size = size
     blur.frame = NSRect(
-      x: 2 * zoom, y: 3 * zoom, width: size.width - 4 * zoom, height: (mini ? 48 : 74) * zoom)
-    blur.layer?.cornerRadius = (mini ? 20 : 26) * zoom
+      x: 3 * zoom, y: 4 * zoom, width: size.width - 6 * zoom, height: (mini ? 44 : 60) * zoom)
+    blur.layer?.cornerRadius = (mini ? 18 : 22) * zoom
     if abs(web.pageZoom - zoom) > 0.0001 { web.pageZoom = zoom }
     web.frame = bounds
   }

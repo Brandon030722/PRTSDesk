@@ -24,7 +24,7 @@ extension Controller {
   }
   func frameForFold(_ mini: Bool) -> NSRect {
     let size = NSSize(
-      width: ceil((mini ? 156 : 330) * hoverScale), height: ceil((mini ? 70 : 108) * hoverScale))
+      width: ceil((mini ? 148 : 296) * hoverScale), height: ceil((mini ? 52 : 68) * hoverScale))
     var x = fold.origin.x
     if !fold.anchorLeft { x -= size.width }
     let f = (hud.screen ?? NSScreen.main)?.visibleFrame ?? hud.frame

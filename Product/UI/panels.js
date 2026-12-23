@@ -7,6 +7,10 @@ const pair=(label,value)=>`<div class="pair"><span>${esc(label)}</span><b>${esc(
 const listButton=(action,label,desc,symbol,value,is=false)=>idbtn(action,`${icon(symbol,20)}<span class="flexible"><b>${esc(label)}</b>${desc?'<small>'+esc(desc)+'</small>':''}</span>${icon(is?'check':'next',16)}`,value,'listButton '+(is?'chosen':''),'aria-pressed="'+is+'"');
 const aNumber=number=>String(number).padStart(2,'0');
 const sender=(m)=>m?crew[m.who].name:'阿米娅';
+function peerLetters(who){return state.letters.filter(x=>x.who===who&&!x.custom?.review).reverse()}
+function primaryMail(who){const list=state.letters.filter(x=>x.who===who);return list.find(x=>!x.custom?.review)||list[0]||null}
+function peerUnread(who){return state.letters.some(x=>x.who===who&&!x.read)}
+function peerKept(who){return state.letters.some(x=>x.who===who&&state.keep.includes(x.id))}
 function choiceList(){
   const a=state.active;
   const index=a?a.scenario:Desk.taskStory(jobs[taskDraft],state.turns[taskDraft]||0);
@@ -51,13 +55,14 @@ function sheetContents(key) {
         ${log===s.history[0]?`<label class="row"><input type="checkbox" id="carryNote" ${(noteDrafts.get(log.id)?.carry??(s.sticky&&s.sticky===log.note))?'checked':''}>下一班提醒我</label>`:''}
         <div class="line"><small>退出应用前保留草稿 · ⌘ ↵ 保存</small>${btn('saveNote','保存手记','check',logId,'action small')}</div>`];
     }
-    case 'confirmRemove':return ['从清单移除？',`<p>${esc(s.work.find(w=>w.id===picked)?.text)}</p><small>完成过的班次仍会保留当时的工作标题。</small><div class="footerline">${btn('dismiss','取消')}${btn('removeYes','移除这一项','close',picked)}</div>`];
+    case 'confirmRemove':if(!s.work.find(w=>w.id===picked))return null;return ['从清单移除？',`<p>${esc(s.work.find(w=>w.id===picked)?.text)}</p><small>完成过的班次仍会保留当时的工作标题。</small><div class="footerline">${btn('dismiss','取消')}${btn('removeYes','移除这一项','close',picked)}</div>`];
+    case 'lightbox':if(!viewingImage||s.prefs.privacy)return null;return ['查看图片',`<div class="lightboxWrap"><img src="prts-media://img/${esc(viewingImage)}" alt="原图预览"></div><div class="footerline">${btn('saveImage','保存图片','download',viewingImage,'soft')}${btn('copyImage','复制图片','copy',viewingImage,'pill')}${btn('dismiss','关闭',null,null,'key')}</div>`,'lightboxSheet'];
     case 'help':return ['桌角使用说明',guide(),'wideSheet'];
     case 'clearOnline':{
       const mail=picked?s.letters.find(m=>m.id===picked):null;
       if(picked&&!mail)return null;
       const {turns,notes,plans}=Conversation.impact(s,mail);
-      return [picked?'清除这段续聊？':'清除所有人的续聊？',`<p>将删除${picked?(s.prefs.privacy?'这封信':esc(sender(mail))+'这封信'):'所有干员'}的 ${turns} 轮续聊和 ${notes} 条相关记忆，其中包括 ${plans} 条约定。${picked?'':'舰内自动续写的对话也会清除。'}</p>
+      return [picked?'清除这段续聊？':'清除所有人的续聊？',`<p>将删除${picked?(s.prefs.privacy?'这位干员的对话':esc(sender(mail))+'的全部对话'):'所有干员'}的 ${turns} 轮续聊和 ${notes} 条相关记忆，其中包括 ${plans} 条约定。${picked?'':'舰内自动续写的对话也会清除。'}</p>
         <p>原信、好感和关系保留。删除只影响本机，无法撤销。</p>
         <div class="footerline">${btn('dismiss','取消')}${btn('clearYes','确认清除','trash',picked,'soft dangerErase')}</div>`];
     }
@@ -104,31 +109,35 @@ function talkPanel(){
 let localTalk=[];
 function guide(){
   return `<div class="guide">
-    ${[['桌角的四个入口','点阿米娅头像打开值班台，点数字暂停或继续，点名字找阿米娅，点信封快速回信。横拉蓝色挂坠或点右上角双箭头可以收放。'],
-      ['两下是暗号','轻点蓝色挂坠，再在五秒内敲一下。阿米娅会把后半句说完。这个动作不打开窗口，不消耗来信，也不改变计时。'],
-      ['把它挪到合适的位置','按住桌角终端拖动，靠近边缘松手会吸附。右键或菜单栏的菱形可隐藏、恢复、切换鼠标穿透或复位。'],
-      ['开始专注','点时间，选好时长后点「开始值班」。想换时长，可以拖动时间尺、滚轮微调、点数字输入 5 到 240 分钟，或指定交班时刻。工作和手记只存在本机。'],
-      ['想听听舰内的声音','在助理席点「看看有没有新信」，也可以去「舰内进展」询问现场。现场短讯每班一次，会保留已经约好的来信。'],
-      ['忙的时候不用回','提醒八秒后收起。信件通常等六分钟，然后有自己的下文。点信封还能读，晚回不会改写已经发生的事。'],
-      ['交接与休息','合盖休眠和退出都会暂停。下次打开手动继续。交班后可以休息或者写一句留给自己的话，不会自动开始下一班。'],
-      ['键盘','Tab 移动，空格或回车确认。时间尺支持方向键、Home、End。Esc 退出一层，⌘W 收回桌角。']].map(([name,text])=>`<section><b>${name}</b><p>${text}</p></section>`).join('')}
+    ${[['桌角入口','点时间暂停或继续，点胶囊主体打开值班台，点信封看当前来信（无信时直进通讯），点坐桌阿米娅直接找她聊天，点右侧 » 可收成小挂件。'],
+      ['把它挪到合适的位置','按住桌角终端拖动，靠近边缘松手会吸附。右键或菜单栏的菱形可隐藏、恢复、切换鼠标穿透、开关坐桌阿米娅或复位。'],
+      ['开始专注','选好时长和本班事务，写一句本班目标（选填），点「开始值班」。工作清单和手记只保存在本机。'],
+      ['两类弹窗互不叠加','桌面最多只同时出现一类弹窗：来信弹窗（8 秒轻提示，点击原地展开快回）、走廊来访（暖金气泡，有来信弹窗时自动避让）。'],
+      ['私聊与共同记忆','在干员档案或通讯里给干员发消息。连接自选接口后即可自由聊，偏好和约定会自动记在对应的记忆本里。'],
+      ['交接与休息','合盖休眠和退出都会暂停，下次打开手动继续。交班后可以休息或写一句手记，不会自动开始下一班。'],
+      ['键盘','⌘1–4 切换四栏，⌘5 打开全部记忆，⌘, 打开设置，⌘F 搜索，Esc 退出一层，⌘W 收回桌角。']].map(([name,text])=>`<section><b>${name}</b><p>${text}</p></section>`).join('')}
    </div>`;
 }
 function mailPane(m){
   if(Folio.visibleMail())return m?readLetter(m):assistantMail();
+  if(subList&&!state.keep.length){
+    return `<section class="mailPrompt" role="status">${icon('book',28)}<h3>还没有收藏的对话</h3>
+      <p>打开任意对话，点右上角的书签就能留在这里。</p>
+      <div class="buttons">${btn('resetMail','返回全部通讯',null,0,'soft')}</div></section>`;
+  }
   const found=Folio.hasMail();
   return `<section class="mailPrompt" role="status">${icon('search',28)}<h3>${found?'想打开哪段对话？':'这里还没有匹配的对话'}</h3>
     <p>${found?'点左侧的名字，或在搜索框按回车打开第一条。':'换个关键词，或者到干员档案里找人。'}</p>
     <div class="buttons">${btn('resetMail','返回全部通讯',null,0,'soft')}${btn('nav','找干员','users','users','pill')}</div></section>`;
 }
 function mailbox(){
-  const m=query();
+  const m=query(),contacts=new Set(state.letters.map(x=>x.who)).size;
   return `<div class="splitPane inbox">
     <aside class="glass column">
-      <div class="line"><h2>通讯</h2>${frame.unread?btn('readAll','全部已读','check',null,'key'):'<small>共 '+state.letters.length+' 段通讯</small>'}</div>
+      <div class="line"><h2>通讯</h2><div class="gap">${frame.unread?btn('readAll','全部已读','check',null,'key'):'<small>'+contacts+' 位</small>'}${round('notebook','book','查看全部记忆',-1)}</div></div>
       ${segments(['全部','已收藏'],subList,'subList')}
       ${Folio.render('mail')}
-      ${state.active?btn('openDoor',Desk.currentMail(state)?'读当前来信':'主动收一封信','mail',undefined,'soft'):btn('nav','去值班台','home','home','soft')}
+      ${state.active?btn('openDoor',Desk.currentMail(state)?'读当前来信':'主动收一封信','mail',undefined,'soft'):btn('nav','找干员聊天','users','users','soft')}
     </aside>
     <section class="glass readingPane">
       ${mailPane(m)}
@@ -136,7 +145,8 @@ function mailbox(){
   </div>`;
 }
 function assistantMail(){
-  const message=Conversation.greeting(state,state.active)&&Conversation.shown(state,0,state.active.chatOpening)?.sources.at(-1);
+  const openNote=Conversation.greeting(state,state.active)&&Conversation.shown(state,0,state.active.chatOpening);
+  const message=openNote&&(openNote.thread||openNote.sources.at(-1));
   const line=state.active?Assistant.onDuty(state.active,state.prefs.tone,state):Assistant.greet(state.prefs,state.next-1,frame.now).note;
   return `<div class="line paperHeader">${contactFace(0)}<div class="flexible"><span class="eyebrow">AMIYA</span><h2>阿米娅</h2></div>${btn('profile','干员档案','users',0,'pill')}</div>
    <div class="scroll letterBody" id="paperBody" aria-live="polite"><div class="paperSlip">
@@ -147,31 +157,36 @@ function assistantMail(){
    <div class="buttons response">${message?btn('read','接着跟她聊','message',message,'action small'):btn('direct','发消息','message',0,'action small')}${btn('nav','看看其他干员','users','users')}</div>`;
 }
 function readLetter(m) {
-  const {c,src,thread,e}=Desk.textOf(m,state);
-  const canAsk=!!e&&(!m.branch||m.branch==='ask'&&m.shift===state.active?.id);
-  const kept=state.keep.includes(m.id);
+  const chain=m.custom?.review?[m]:peerLetters(m.who);
+  const actionMail=chain.slice().reverse().find(x=>Conversation.card(state,x)||(!x.branch&&x.shift===state.active?.id)||(x.branch==='ask'&&x.shift===state.active?.id)||(x.branch==='away'&&!x.late&&!x.custom?.review))||m;
+  const {c,src,e}=Desk.textOf(actionMail,state);
+  const activeShift=actionMail.shift===state.active?.id;
+  const canAsk=!!e&&activeShift&&(!actionMail.branch||actionMail.branch==='ask');
+  const kept=peerKept(m.who);
+  const attr='data-mail="'+actionMail.id+'"';
   const letterChoices=[
-    !m.branch?btn('respond',src.act,null,'joined','soft answer'):'',
-    canAsk?btn('respond',m.branch?e.further:e.ask,null,m.branch?'further':'ask','soft answer'):'',
-    m.branch==='away'&&!m.late&&!src.review?btn('respond','我看到留言了，辛苦了。',null,'late','soft answer'):''
+    !actionMail.branch&&activeShift?idbtn('respond',esc(src.act),'joined','soft answer',attr):'',
+    canAsk?idbtn('respond',esc(actionMail.branch?e.further:e.ask),actionMail.branch?'further':'ask','soft answer',attr):'',
+    actionMail.branch==='away'&&!actionMail.late&&!src.review?idbtn('respond','我看到留言了，辛苦了。','late','soft answer',attr):''
   ].join('');
-  return Chat.pane(m,{c,src,thread,kept,letterChoices});
+  return Chat.pane(m,{c,src:Desk.textOf(m,state).src,chain,actionMail,kept,letterChoices});
 }
 
 function matches(){
   const q=search.trim().toLowerCase();
   return crew.map((c,i)=>i).filter(i=>{
-    const c=crew[i];
+    const c=crew[i],spot=c.chapter?null:Life.spot(i,frame.now,state);
     if(jobFilter>=0&&c.task!==jobs[jobFilter])return false;
-    if(tag==='fave'&&!state.stars.includes(i)||tag==='archive'&&!c.chapter||tag==='recent'&&!state.seen[i]||tag==='mute'&&!state.muted.includes(i)||tag==='six'&&c.star!==6)return false;
-    return !q||[c.name,c.eng,c.code,c.job,c.task,c.bio,c.voice,...c.alias].join(' ').toLowerCase().includes(q);
+    if(tag==='onduty'&&(!spot||!spot.on)||tag==='bond'&&c.chapter||tag==='fave'&&!state.stars.includes(i)||tag==='archive'&&!c.chapter||tag==='recent'&&!state.seen[i]||tag==='mute'&&!state.muted.includes(i)||tag==='six'&&c.star!==6)return false;
+    return !q||[c.name,c.eng,c.code,c.job,c.task,c.bio,c.voice,spot?.room||'',spot?.doing||'',...c.alias].join(' ').toLowerCase().includes(q);
   }).sort((a,b)=>tag==='bond'?Number(Affection.isPartner(state,b))-Number(Affection.isPartner(state,a))||Affection.points(state,b)-Affection.points(state,a)||a-b:tag==='recent'?(state.seen[b]-state.seen[a]||a-b):(+state.stars.includes(b)- +state.stars.includes(a)||a-b));
 }
 function peopleList(){
   const ids=matches();
   return ids.map(i=>{
-    const c=crew[i];
-    return idbtn('choosePerson',`${contactFace(i)}<div class="flexible ell"><b>${esc(c.name)}</b><small>${tag==='bond'&&!c.chapter&&!state.prefs.privacy?'好感 '+Affection.points(state,i):esc(c.job)+' · '+c.star+' 星'}${state.prefs.privacy||c.chapter?'':Affection.isPartner(state,i)?' · 恋人':Affection.offered(state,i)?' · 待回应':''}</small></div>${state.queue===i?tagMark('下封'):state.stars.includes(i)?icon('star',15,'filled'):c.chapter?icon('archive',15):''}`,i,'personRow '+(person===i?'activeRow':''))
+    const c=crew[i],spot=c.chapter?null:Life.spot(i,frame.now,state);
+    const sub=tag==='bond'&&!c.chapter&&!state.prefs.privacy?'好感 '+Affection.points(state,i):tag==='onduty'&&spot?spot.room+' · '+spot.doing:c.job+' · '+c.star+' 星'+(spot?.on?' · '+spot.room:'');
+    return idbtn('choosePerson',`${contactFace(i)}<div class="flexible ell"><b>${esc(c.name)}</b><small>${esc(sub)}${state.prefs.privacy||c.chapter?'':Affection.isPartner(state,i)?' · 恋人':Affection.offered(state,i)?' · 待回应':''}</small></div>${state.queue===i?tagMark('下封'):state.stars.includes(i)?icon('star',15,'filled'):c.chapter?icon('archive',15):''}`,i,'personRow '+(person===i?'activeRow':''))
   }).join('')||empty('search','没有匹配的干员','试试其他代号或取消筛选。');
 }
 function filterList(id,label,options,value){
@@ -186,9 +201,9 @@ function contacts(){
   if(ids.length&&!ids.includes(person))person=ids[0];
   return `<div class="splitPane crew">
     <aside class="glass column">
-      <div class="line"><h2>干员档案</h2><small class="num" id="count">${matches().length} / ${crew.length}</small></div>
-      <div class="field">${icon('search',17)}<input type="search" id="crewQuery" value="${esc(search)}" aria-label="搜索代号、异格、台词" placeholder="代号、异格或台词"></div>
-      <div class="filters">${filterList('tag','按档案筛选',[['all','全部干员'],...(state.prefs.privacy?[]:[['bond','按好感度']]),['fave','常联系'],['recent','有来信'],['six','六星'],['archive','独立档案'],['mute','已静音']],tag)}
+      <div class="line"><h2>干员</h2><small class="num" id="count">${ids.length} / ${crew.length}</small></div>
+      <div class="field">${icon('search',17)}<input type="search" id="crewQuery" value="${esc(search)}" aria-label="搜索代号、异格、舱室" placeholder="代号、异格或舱室"></div>
+      <div class="filters">${filterList('tag','按档案筛选',[['all','全部干员'],['onduty','此刻当班'],...(state.prefs.privacy?[]:[['bond','按好感度']]),['fave','常联系'],['recent','有来信'],['six','六星'],['archive','独立档案'],['mute','已静音']],tag)}
       ${filterList('jobFilter','按事务筛选',[[-1,'全部事务'],...jobs.map((t,i)=>[i,t])],jobFilter)}</div>
       <div id="peopleList" class="listBox scroll">${peopleList()}</div>
     </aside>
@@ -196,26 +211,27 @@ function contacts(){
   </div>`;
 }
 function bio(i) {
-  const c=crew[i],appendix=c.chapter&&extras[c.name],j=jobs.indexOf(c.task),fav=state.stars.includes(i),muted=state.muted.includes(i),queued=state.queue===i,letters=state.letters.filter(m=>m.who===i);
+  const c=crew[i],appendix=c.chapter&&extras[c.name],fav=state.stars.includes(i),muted=state.muted.includes(i),queued=state.queue===i,letters=state.letters.filter(m=>m.who===i),spot=c.chapter?null:Life.spot(i,frame.now,state);
   return `<div class="heroId ${i===0?'am':''}">${contactFace(i,'dossierFace')}
       <div class="eyebrow">${esc(c.code)}　/　${esc(c.job)}　·　${c.star} 星</div>
       <h2>${esc(c.name)}</h2>
       <span class="latin">${esc(c.eng||'')}</span>
-      <div class="tags">${tagMark(c.task)}${c.chapter?tagMark(c.chapter):tagMark('共 '+letters.filter(m=>!m.custom?.direct&&!m.custom?.review).length+' 封来信')}${c.stage?tagMark(c.stage+' 时期'):''}${state.shared[i]?tagMark('共事 '+state.shared[i].times+' 次'):''}</div>
+      <div class="tags">${tagMark(c.task)}${c.chapter?tagMark(c.chapter):tagMark('共 '+letters.filter(m=>!m.custom?.direct&&!m.custom?.review).length+' 封来信')}${c.stage?tagMark(c.stage+' 时期'):''}${state.life.bonds[i]?.kept?tagMark('留念「'+Life.tokens[Life.task[i]]+'」'):''}${state.buddy===i?tagMark('当班搭档'):''}</div>
     </div>
     <div class="bioText">${RelationshipView.summary(i)}
-      ${c.chapter?'':`<small>${esc(Life.spot(i,frame.now,state).room)}　${esc(Life.spot(i,frame.now,state).doing)}${state.life.bonds[i]?.kept?'　·　留念「'+Life.tokens[Life.task[i]]+'」':''}</small>`}
-      ${!c.chapter?`<div class="buttons contactActions">${!muted&&!link.localOnly?btn('direct',letters.some(m=>!m.custom?.review&&(!m.custom?.direct||m.online.length))?'继续聊天':'发消息','message',i,'action small'):''}${btn('notebook','共同记忆','book',i,'pill')}</div>`:''}
+      ${spot?`<div class="whereLine"><span class="lamp ${spot.on?'lit':''}"></span><span>${esc(spot.room)} · ${esc(spot.doing)}</span></div>`:''}
+      ${!c.chapter?`<div class="buttons contactActions">
+        ${!muted&&!link.localOnly?btn('direct',letters.some(m=>!m.custom?.review&&(!m.custom?.direct||m.online.length))?'继续聊天':'发消息','message',i,'action small'):''}
+        ${muted?'':btn('invite',queued?'取消下封约定':i!==0&&!Desk.pendingNews(state,i)?'回看旧信':'约下一封','mail',i,'soft')}
+        ${btn('notebook','共同记忆','book',i,'pill')}
+      </div>`:''}
       <p>${esc(c.bio)}。${c.alias.length?'同一身份还包括'+esc(c.alias.join('、'))+'。':''}</p>
       <div class="buttons">
-       ${c.chapter?'':muted?'':btn('invite',queued?'取消下封约定':i!==0&&!Desk.pendingNews(state,i)?'回看旧信':'约下一封','mail',i,'soft')}
        ${btn('star',fav?'已常联系':'常联系','star',i,'soft '+(fav?'now filled':''))}
-       ${c.chapter||muted||i===0?'':btn('buddy',state.buddy===i?'取消搭档':'设为搭档','users',i,'soft '+(state.buddy===i?'now':''))}
        ${c.chapter?'':btn('mute',muted?'恢复来信':'暂不来信',muted?'bell':'quiet',i,'soft '+(muted?'now':''))}
+       ${state.buddy===i?btn('buddy','取消搭档','users',i,'soft now'):''}
       </div>
-      ${state.buddy===i?' <small>搭档每班协助处理事务，有新信会优先转来。单次约信优先。</small>':''}
-      ${state.shared[i]?`<small>第一次共事在第 ${state.shared[i].first} 班。每 15 分钟记一次共事，同一人每班只记一次。${state.shared[i].times>=3?'你们的信件已经收在下方。':''}</small>`:''}
-      ${state.queue>=0&&!queued&&!c.chapter?`<small>下封已约 ${esc(crew[state.queue].name)}。改约会替换这次安排。</small>`:''}
+      ${state.queue>=0&&!queued&&!c.chapter&&!muted?`<small>下封已约 ${esc(crew[state.queue].name)}，改约会替换这次安排。</small>`:''}
       ${c.chapter?`<div class="messageBlock">本页单独收录，不自动进入当班时间线。</div>`:''}
       <details ${i===0&&!letters.length?'open':''}><summary>${icon('message',16)} ${c.chapter?'查看独立片段':'来信摘录'}<small>同人短篇</small></summary>
          <div class="excerpt"><p>${esc(c.intro)}</p><strong>「${esc(c.voice)}」</strong>
@@ -224,16 +240,21 @@ function bio(i) {
       ${appendix?`<details class="fragment"><summary>${icon('book',16)} 卷末附页<small>${esc(c.chapter)}</small></summary>
          <div class="excerpt"><p>${esc(appendix.ask)}</p><strong>「${esc(appendix.reply)}」</strong><p>${esc(appendix.further)}。${esc(appendix.last)}</p>
          <div class="written">${esc(appendix.back)}</div></div></details>`:''}
-      ${letters.length?lines('我们的来往','<small>'+letters.length+' 封</small>')+letters.map(m=>idbtn('read',`<small>${stamp(m.stamp)}</small><span class="ell">${esc(Desk.textOf(m,state).src.voice)}</span>${icon('next',15)}`,m.id,'flatRow')).join(''):''}
+      ${letters.length?(()=>{const p=primaryMail(i)||letters[0],tx=Desk.textOf(p,state);return lines('我们的来往','<small>'+letters.length+' 段 · 已合并</small>')+idbtn('read',`<small>${stamp(p.stamp)}</small><span class="ell">${esc(tx.thread.at(-1)?.[1]||tx.src.voice||'私聊')}</span>${icon('next',15)}`,p.id,'flatRow')})():''}
       <small class="source">资料参照 PRTS Wiki · 人设概括及来信均为非官方同人文字。</small>
     </div>`;
 }
-function updateList(){
+function updateList(preserveScroll=false){
   const list=$('peopleList'),ids=matches();if(!list)return;
+  const saved=preserveScroll?list.scrollTop:0;
   if(!ids.includes(person)&&ids.length){person=ids[0];$('profile').innerHTML=bio(person);$('profile').scrollTo(0,0)}
-  list.innerHTML=peopleList();list.scrollTo(0,0);$('count').textContent=ids.length+' / '+crew.length;
+  list.innerHTML=peopleList();list.scrollTop=saved;$('count').textContent=ids.length+' / '+crew.length;
   if(!ids.length)$('profile').innerHTML=noProfile();
   else if(!$('profile').querySelector('.heroId'))$('profile').innerHTML=bio(person);
+  else if(preserveScroll){
+    const spot=!crew[person].chapter&&Life.spot(person,frame.now,state),row=$('profile').querySelector('.whereLine');
+    if(spot&&row){row.querySelector('.lamp').classList.toggle('lit',!!spot.on);row.querySelector('span:last-child').textContent=spot.room+' · '+spot.doing}
+  }
 }
 function bindList(){
   $('tag').onchange=event=>{tag=event.target.value;updateList()};
@@ -252,30 +273,27 @@ const milestones=[[25,'桌边可以摆放一件纪念物'],[90,'办公室添了�
 function journal(){
   const s=state,b=s.history.find(r=>r.id===logId)||s.history[0];
   if(b)logId=b.id;
-  return `<div class="splitPane logs">
-    <aside class="glass column">
-      <div class="line"><h2>值班手记</h2>${round('export','download','导出专注记录到本地')}</div>
-      <div class="totals"><div class="line shelfTools"><small>累计专注</small>${btn('shelf','办公室','home',null,'pill')}</div><strong id="nowSpent">${spanTime(s.total)}</strong>${focusGraph()}</div>
-      ${s.total>=43200&&s.history.length>=7?btn('binder','周记装订夹','book',null,'soft'):''}
-      ${Folio.render('log')}
-      ${btn('work','工作清单','list')}
-    </aside>
-    <section class="glass scroll logPaper" id="logPaper">
-      ${b?`<div class="line"><div class="eyebrow">第 ${aNumber(b.id)} 班　/　${jobs[b.task]}</div>${btn('note',b.note?'编辑手记':'写两句','edit',b.id,'pill')}</div>
+  const right=noteTab===1?ShipView.corridor():(b?`<div class="line"><div class="eyebrow">第 ${aNumber(b.id)} 班　/　${jobs[b.task]}</div>${btn('note',b.note?'编辑手记':'写两句','edit',b.id,'pill')}</div>
       <h2>${esc(b.label||stories[b.scenario].title)}</h2>
       ${b.note?'<div class="written">'+esc(b.note)+'</div>':''}
       <div class="messageBlock"><div class="line"><b>${esc(b.kept)}</b>${btn('souvenir','打开看看','archive',b.id,'pill')}</div><p>${esc(b.result)}</p></div>
       ${s.letters.some(m=>m.shift===b.id&&!m.custom?.direct)?`<div class="buttons shiftLetters">${[...new Map(s.letters.filter(m=>m.shift===b.id&&!m.custom?.direct).reverse().map(m=>[m.who,m])).values()].map(m=>btn('read',crew[m.who].name,'mail',m.id,'pill')).join('')}</div>`:''}
-      ${timeline(b)}`:`<div class="logStart"><div class="eyebrow">FOCUS JOURNAL</div><h2>留一页给今天。</h2><p>本机记录专注时长、工作清单和舰上的小事。交班以后，在这里写一行，下次从那里接着做。</p>${btn('nav','去值班台','home','home','action small')}</div>`}
-      ${s.pinned.length?`<div class="line pinned"><span>桌边</span>${s.pinned.map(id=>btn('souvenir',s.history.find(a=>a.id===id)?.kept,'pin',id,'pill')).join('')}</div>`:''}
-      <div class="footnote">${s.total<1500?'累计 25 分钟后，可以把交班物留在桌边。':s.total<21600?'累计 6 小时后，桌边可以多摆一件。':'桌边最多同时放两件交班物。旧物都能从手记找回。'}</div>
-    </section>
+      ${timeline(b)}`:`<div class="logStart"><div class="eyebrow">FOCUS JOURNAL</div><h2>留一页给今天。</h2><p>本机记录专注时长、工作清单和舰上的小事。交班以后，在这里写一行，下次从那里接着做。</p>${btn('nav','去值班台','home','home','action small')}</div>`);
+  return `<div class="splitPane logs">
+    <aside class="glass column">
+      <div class="line"><h2>手记</h2>${round('export','download','导出专注记录到本地')}</div>
+      <div class="totals"><small>累计专注</small><strong id="nowSpent">${spanTime(s.total)}</strong>${focusGraph()}</div>
+      ${segments(['交班记录','走廊见闻'],noteTab,'noteTab')}
+      ${noteTab===0?Folio.render('log'):`<div class="corridorSide"><p>值班期间在办公室门口听见的片刻交谈，会按时间收在右侧。</p>${s.active?ShipView.question(s.active):''}</div>`}
+      ${btn('work','工作清单','list')}
+    </aside>
+    <section class="glass scroll logPaper" id="logPaper">${right}</section>
   </div>`;
 }
 function bindLogs(){}
 function souvenir(){
   const b=state.history.find(x=>x.id===logId);if(!b)return null;
-  const pinned=state.pinned.includes(b.id),chop=b.task===0;
+  const chop=b.task===0;
   return [b.kept,`<div class="souvenir">
     <div class="ticketHost">
       ${chop?`<div class="sticks"><i></i><i></i></div>`:`<div class="indexPaper"></div>`}
@@ -289,7 +307,7 @@ function souvenir(){
     <small>点纸签或向右拉，翻看它的来历。</small>
     <p id="ticketStory">${esc(b.result)}</p>
     <p id="ticketBack" hidden>${esc(recordNote(b))}</p>
-  </div><div class="line">${btn('gotoLog','回看这次交班','note',b.id,'key')}${state.total>=1500?btn('pin',pinned?'从桌边收起':'放在桌边','pin',b.id,'soft'):'<small>累计 25 分钟可陈列</small>'}</div>`,'wideSheet'];
+  </div><div class="line">${btn('gotoLog','回看这次交班','note',b.id,'key')}${btn('dismiss','收好','check',null,'soft')}</div>`,'wideSheet'];
 }
 function bindSheet(){
   Planner.bind();Binder.bind();
@@ -313,64 +331,67 @@ function bindSheet(){
 }
 
 function preferences(){
-  const items=[['general','桌面与提醒','sliders'],['story','助理与办公室','tea'],['link','自选接口','link'],['about','使用与数据','info']];
+  const items=[['general','常规','sliders'],['link','自选接口','link'],['about','数据与帮助','info']];
+  if(!items.some(i=>i[0]===tab))tab='general';
   return `<div class="splitPane preferences">
     <aside class="glass column"><h2>设置</h2>${items.map(([id,text,sym])=>idbtn('settingsTab',icon(sym)+text,id,'prefTab '+(id===tab?'activeRow':''))).join('')}
-     <div class="flexible"></div><small>博士值班室　1.5.2<br>非官方同人</small></aside>
-    <section class="glass scroll fields"><div class="line"><h2>${items.find(i=>i[0]===tab)[1]}</h2>${tab==='link'&&!link.localOnly?btn('tour','配置教程','tutorial',0,'pill'):''}</div>${preferenceBody()}</section>
+     <div class="flexible"></div><small>博士值班室　1.6.0<br>非官方同人</small></aside>
+    <section class="glass scroll fields"><div class="line"><h2>${items.find(i=>i[0]===tab)[1]}</h2>${tab==='link'&&!link.localOnly?btn('tour','配置引导','tutorial',0,'pill'):tab==='general'?btn('tour','本页引导','tutorial',0,'pill'):''}</div>${preferenceBody()}</section>
     </div>`;
 }
 function preferenceBody(){
   const p=state.prefs;
   const option=(k,label,detail,items)=>`<div class="option"><div><b>${label}</b>${detail?'<p>'+detail+'</p>':''}</div>${items?segments(items,p[k],'opt-'+k):idbtn('flip','<i></i>',k,'switch '+(p[k]?'set':''),'role="switch" aria-checked="'+p[k]+'" aria-label="'+label+'"')}</div>`;
   if(tab==='general')return [
-    '<h3 class="groupLabel">提醒与隐私</h3>',
-    option('loft','桌角办公室','点阿米娅聊两句，点来访看详情。缩成挂件或开启隐私时隐藏。'),
-    option('mode','来信频率','默认轻声，开班前 8 分钟和最后 5 分钟不弹出文字。',quietLabel),
-    option('peeks','来信预览','提示约 8 秒。只想看未读标记时选关闭。',['关闭','一句话','仅名字']),
-    option('privacy','桌角隐私','隐藏姓名和未读。私聊不附长期记忆，也不自动整理。'),
-    '<h3 class="groupLabel">外观</h3>',
-    option('motion','终端动效','跟随系统的减少动态效果。轻动只在交互时回应。',['静止','轻动','灵动']),
-    option('glass','桌角玻璃','调整常驻条底色浓度。',['深色','平衡','通透']),
+    '<h3 class="groupLabel">桌角显示</h3>',
+    option('loft','桌角坐桌阿米娅','让阿米娅坐在极简计时胶囊上方，仅在干员来访时冒泡，缩成挂件或开启隐私时自动隐藏。'),
+    option('compact','只留时间和挂件','收成紧凑小条，点右上角双箭头随时展开。'),
     option('scale','终端大小','缩成挂件后也按此比例显示。',['小','标准','大']),
-    option('compact','只留时间和挂件','悬停后点右上角双箭头恢复。'),
-    '<h3 class="groupLabel">窗口与计时</h3>',
+    option('glass','桌角玻璃','调整常驻条底色浓度。',['深色','平衡','通透']),
+    option('motion','终端动效','跟随系统减少动态效果。',['静止','轻动','灵动']),
     option('top','窗口置顶','只影响桌角终端。'),
-
-    option('lock','锁屏时暂停','电脑休眠或退出时始终暂停。'),
-    option('chime','交班与休息结束提示音','使用系统轻提示音。默认关闭。'),
-    `<div class="buttons">${btn('reset','复位到右下角','home')}${btn('passthrough','穿透鼠标点击','arrow')}</div><small>开启穿透后，请在菜单栏的菱形菜单中恢复。</small>`].join('');
-  if(tab==='story')return option('tone','阿米娅的陪伴方式','简短只报安排。自然会聊桌边小事。亲近时她更喜欢把自己的工作搬过来。',Assistant.names)+
-     `<div class="messageBlock"><div class="eyebrow">助手短笺</div><p>${esc(Assistant.greet(p,state.next-1,frame.now).note)}</p></div>`+
-     option('duo','办公室的第二把椅子','累计专注 90 分钟后，部分班次的进展里会多出两个人的对话。')+
-     option('scene','办公室光线','跟随本机时间，早七点至傍晚六点使用白天布景。',['自动','白天','夜晚'])+
-     `<div class="line option"><div><b>每次休息</b><p>交班后手动开始，休息不会累计专注时间。</p></div><div class="gap">${round('restLen','min','减少一分钟',-1)}<b class="num">${p.breakMinutes} 分钟</b>${round('restLen','plus','增加一分钟',1)}</div></div>
-     <div class="guide">${lines('选择下一个写信的人')}<p>${p&&state.buddy>=0?'已约 '+esc(crew[state.buddy].name)+' 做搭档，有新信会优先转来。':'阿米娅一直在助理席。搭档会在舰内进展中留下记录，有新信时优先联络。'}可以约一位干员写下一封信，或让值班台按事务安排。个人来信和本班事务分别记录。</p></div>
-     <div class="buttons">${btn('nav','选择干员','users','users')}${btn('talk','和阿米娅聊两句','message')}</div>`;
+    '<h3 class="groupLabel">专注、提醒与氛围</h3>',
+    option('mode','来信频率','默认轻声，开班前 8 分钟和最后 5 分钟不弹出文字。',quietLabel),
+    option('peeks','来信预览','提示约 8 秒。只想看未读数时选关闭。',['关闭','一句话','仅名字']),
+    option('privacy','桌角隐私','隐藏姓名、好感与记忆，私聊不附长期记忆。'),
+    option('tone','阿米娅语气','调整桌角与首页的回应风格。',Assistant.names),
+    `<div class="option"><div><b>办公室布景</b><p>默认跟随系统时间，在早晨、上午、下午、傍晚、夜晚五套光景间自动切换。</p></div><select id="sceneSelect" class="sceneSelect" aria-label="办公室布景">${[['0','按系统时间自动（当前：'+Flow.periodFor(frame.now,0).label+'）'],['1','固定 · 早晨 (05–08时)'],['2','固定 · 上午 (09–12时)'],['3','固定 · 下午 (13–16时)'],['4','固定 · 傍晚 (17–19时)'],['5','固定 · 夜晚 (20–04时)']].map(([v,text])=>`<option value="${v}" ${+v===(p.scene||0)?'selected':''}>${text}</option>`).join('')}</select></div>`,
+    `<div class="line option"><div><b>每次休息</b><p>交班后手动开始，不计入专注时长。</p></div><div class="gap">${round('restLen','min','减少一分钟',-1)}<b class="num">${p.breakMinutes} 分钟</b>${round('restLen','plus','增加一分钟',1)}</div></div>`,
+    option('lock','锁屏时暂停','休眠或退出时始终暂停。'),
+    option('chime','结束提示音','交班与休息结束时播放系统轻提示音。'),
+    `<div class="buttons">${btn('reset','复位到右下角','home')}${btn('passthrough','穿透鼠标点击','arrow')}</div><small>开启穿透后，可在菜单栏菱形图标中恢复。</small>`].join('');
   if(tab==='link'){
-    if(link.localOnly)return `<div class="safety"><h3>这份体验完全离线</h3><p>体验页不会保存密钥或发送请求。请在 Mac 应用的「偏好设置 → 自选接口」里添加自己的服务。即使不接入，也可以阅读全部本地信件。</p></div>${btn('nav','回到通讯','mail','mail','action small')}`;
+    if(link.localOnly)return `<div class="safety"><h3>这份体验完全离线</h3><p>体验页不会保存密钥或发送请求。请在 Mac 应用的「设置 → 自选接口」里添加自己的服务。即使不接入，也可以阅读全部本地信件。</p></div>${btn('nav','回到通讯','mail','mail','action small')}`;
     const origin=state.letters.find(m=>m.id===apiOrigin);
-    return `${origin?`<div class="returnChat">${btn('returnChat',p.privacy?'返回原对话':'回到与'+sender(origin)+'的对话','back',origin.id,'soft')}<small>${drafts.has(origin.id)?'草稿已保留，尚未发送':'返回后再发送消息'}</small></div>`:''}<div class="safety"><div class="gap">${icon('lock',17)}<b>${link.host?link.ambient?'舰内自动续写已开启':'已连接自选接口':'默认离线'}</b></div>
-      <p>兼容 Chat Completions。今天已请求 ${link.used||0} 次，包含失败请求。</p></div>
-      ${field('providerHost','接口地址',link.host||'','https://示例地址/v1','maxlength="480"')}
-      ${field('providerModel','模型名',link.model||'','服务商提供的模型名','maxlength="96"')}
-      ${field('providerKey','API 密钥','',link.hasKey?'已保存 · 留空保留当前密钥':'可选，保存在系统钥匙串','type="password" maxlength="2048" autocomplete="new-password"')}
+    const dirty=hasDirtyAPI();
+    return `${origin?`<div class="returnChat">${btn('returnChat',p.privacy?'返回原对话':'回到与'+sender(origin)+'的对话','back',origin.id,'soft')}<small>${Chat.hasDraft(origin.id)?'草稿已保留，尚未发送':'返回后再发送消息'}</small></div>`:''}<div class="safety"><div class="gap">${icon('lock',17)}<b>${link.host?link.ambient?'舰内自动续写已开启':link.imageModel?'已连接自选接口 · 生图已启用（'+esc(link.imageModel)+(link.imageHost?' · 独立地址':'')+'）':'已连接自选接口':'默认离线'}</b></div>
+      <p>${dirty?'有尚未保存的更改，请点击下方「保存连接」使其生效。':'兼容 Chat Completions。今天已请求 '+(link.used||0)+' 次，包含失败请求。'}</p></div>
+      <h3 class="groupLabel">对话接口</h3>
+      ${field('providerHost','对话接口地址',link.host||'','https://示例地址/v1','maxlength="480"')}
+      ${field('providerModel','对话模型',link.model||'','如 qwen4-max / gpt-4o','maxlength="96"')}
+      ${field('providerKey','对话 API 密钥','',link.hasKey?'已保存 · 留空保留当前密钥':'可选，保存在系统钥匙串','type="password" maxlength="2048" autocomplete="new-password"')}
+      <h3 class="groupLabel">生图接口（选填 · 支持与对话模型分开配置）</h3>
+      ${field('providerImageModel','生图模型',link.imageModel||'','如 gpt-image-2 / qwen-image / qwen-image-2.0-pro','maxlength="96"')}
+      ${field('providerImageHost','生图接口地址（留空则共用上方对话地址）',link.imageHost||'','如 https://生图服务地址/v1 或留空共用','maxlength="480"')}
+      ${field('providerImageKey','生图 API 密钥（留空则共用上方密钥）','',link.hasImageKey?'已保存独立密钥 · 留空保留':'留空默认共用上方密钥（独立地址请填写对应密钥）','type="password" maxlength="2048" autocomplete="new-password"')}
+      <div class="buttons">${btn('applyAPI',dirty?'保存更改（未生效）':'保存连接','check',null,'action small')}${btn('testAPI',linkTest?.testing?'测试中…':'测试连接','signal',null,'soft'+(linkTest?.testing?' isTesting':''))}${link.host?btn('forgetKey','移除连接','close'):''}</div>
+      ${renderTestResult()}
       <label class="budgetSetting"><b>自动整理旧聊天</b>
       <select id="capacity" aria-label="模型上下文容量">${[...new Set([0,4096,8192,16384,32768,65536,131072,262144,524288,1048576,link.capacity??16384])].sort((a,b)=>a-b).map(k=>`<option value="${k}" ${k===(link.capacity??16384)?'selected':''}>${k?k.toLocaleString()+' tokens':'关闭'}</option>`).join('')}</select>
-      <small>按模型容量选择。预计用到 75% 时，用当前接口分批整理旧内容，保留原文。会产生额外请求费用。</small></label>
-      <p class="helptext">支持 HTTPS 或本机回环地址 HTTP。更换地址请重新填密钥。不要在地址、模型名或对话里填写密钥。每次最多等待 25 秒。</p>
-      <div class="buttons">${btn('applyAPI','保存连接','check',null,'action small')}${link.host?btn('forgetKey','移除连接','close'):''}</div>
+      <small>预计用到 75% 容量时，自动分批整理早期对话并保留原文。</small></label>
+      <p class="helptext">支持 HTTPS 或本机回环 HTTP。对话与生图可配置不同的服务地址与密钥（均按域名隔离存于系统钥匙串，绝不串发）；点「测试连接」可分别验证对话与生图连通性。</p>
       <div class="guide">
-        ${link.host?autoStorySettings():''}
-        <details class="dataUse"><summary>私聊会发送哪些内容？</summary><p>在来信底部输入，回车发送，Shift + 回车换行。回复上限为 400 字。发送后，服务会收到你的消息、角色设定、已选剧情和本信最近六轮对话。开启记忆后，还会附上本信更早的非敏感对话和这位干员的全部记忆，按时间压缩排列。临近容量时以纪要承接早期内容。顶部「记忆」可整理旧信、逐条忘掉或关闭。工作清单、私人手记和其他干员的记忆不会自动发送。</p></details>
+        ${link.host?`<details class="dataUse"><summary>高级：舰内自动续写（${link.ambient?'已开启':'默认关闭'}）</summary>${autoStorySettings()}</details>`:''}
+        <details class="dataUse"><summary>私聊会发送哪些内容？</summary><p>在来信底部输入，回车发送，Shift + 回车换行。回复上限为 400 字。发送后，服务会收到你的消息、角色设定、已选剧情和本信最近六轮对话。开启记忆后，还会附上这位干员的共同记忆。工作清单、私人手记和其他干员的记忆不会自动发送。</p></details>
         <div class="buttons">${btn('nav','回到通讯','mail','mail')+btn('clearAll','清除续聊记录','close')}</div>
       </div>`;
   }
   return `<div class="guide">
-    <section><b>打开与收回</b><p>切到其他窗口复制内容时，值班台保持打开。按 ⌘W 或点右上角的收起按钮返回桌角。右键或菜单栏菱形可隐藏、开启穿透或复位。退出会保存进度。</p>${btn('help','完整使用说明','info')}</section>
-    <section><b>数据在本机</b><p>默认不联网。不读取屏幕、按键、剪贴板、文件或当前应用。专注记录和来信存在本机目录，密钥单独保存在系统钥匙串。导出只包含工作、手记和时长，请自行保管导出文件。</p>
-     <div class="buttons">${btn('storage','在访达中显示','archive')}${btn('export','导出专注记录','download')}</div></section>
-    <section><b>非官方同人创作</b><p>两张办公室背景由 AI 绘制。${crew.length} 份人设概括参考 PRTS 玩家 Wiki 及国服社区数据快照，个人短篇和办公室对白均为同人文字。5 份涉及时期差异的资料只在独立档案内展示。</p></section>
+    <section><b>使用引导与快捷键</b><p>切到其他窗口复制内容时，值班台保持打开。按 ⌘W 或点右上角收起返回桌角，按 ⌘/ 可在任意页面呼出当前页高亮引导。</p>
+     <div class="buttons">${btn('tourHome','打开首页引导','tutorial',0,'soft')}${btn('help','快捷键与说明','info')}</div></section>
+    <section><b>本机数据与记忆</b><p>默认不联网。专注记录、工作清单和来信仅存在本机，密钥单独存在系统钥匙串。共同记忆可按干员随时查看、忘掉或清空。</p>
+     <div class="buttons">${btn('notebook','管理全部记忆','book',-1,'soft')}${btn('storage','在访达中显示','archive')}${btn('export','导出专注记录','download')}</div></section>
+    <section><b>非官方同人创作</b><p>五时段办公室背景由 AI 绘制，随系统时间切换。${crew.length} 份人设概括参考 PRTS Wiki 及国服社区数据快照，对话与日常均为同人文字。</p></section>
     </div>`;
 }
 function autoStorySettings(){
@@ -387,34 +408,84 @@ function autoStorySettings(){
   <small>${esc(link.recent||'')}</small></section>`;
 }
 // Session only. Hiding the desk always clears the secret, even on another tab.
-let serviceDraft=null,apiOrigin=0;
-function clearDraftKey(){if(serviceDraft)serviceDraft.providerKey=''}
+let serviceDraft=null,apiOrigin=0,viewingImage='',linkTest=null;
+function renderTestResult(){
+  if(!linkTest)return '';
+  const row=(label,item)=>{
+    if(!item)return '';
+    const cls=item.status==='ok'?'ok':item.status==='fail'?'fail':'wait';
+    const mark=item.status==='ok'?'✓':item.status==='fail'?'✕':'…';
+    return `<div class="testRow ${cls}"><i class="testBadge">${mark}</i><div class="flexible"><b>${label} · ${esc(item.model||'')}</b><small>${esc(item.detail||'')}</small></div></div>`;
+  };
+  return `<div class="testCard" role="status">${row('对话模型',linkTest.chat)}${row('生图模型',linkTest.image)}</div>`;
+}
+function clearDraftKey(){if(serviceDraft){serviceDraft.providerKey='';serviceDraft.providerImageKey=''}}
+function hasDirtyAPI(){
+  if(!serviceDraft)return false;
+  return (serviceDraft.providerHost||'').trim()!==(link.host||'')
+    ||(serviceDraft.providerModel||'').trim()!==(link.model||'')
+    ||(serviceDraft.providerImageModel||'').trim()!==(link.imageModel||'')
+    ||(serviceDraft.providerImageHost||'').trim()!==(link.imageHost||'')
+    ||!!(serviceDraft.providerKey||'').trim()
+    ||!!(serviceDraft.providerImageKey||'').trim()
+    ||+(serviceDraft.capacity??(link.capacity??16384))!==(link.capacity??16384);
+}
 function bindAPI(){
   const host=$('providerHost');if(!host)return;
-  const fields=['providerHost','providerModel','providerKey','capacity'];
+  const fields=['providerHost','providerModel','providerKey','providerImageModel','providerImageHost','providerImageKey','capacity'];
   for(const key of fields){
-    const el=$(key);
-    if(serviceDraft)el.value=serviceDraft[key];
+    const el=$(key);if(!el)continue;
+    if(serviceDraft&&serviceDraft[key]!=null){
+      if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===String(serviceDraft[key])))el.value=serviceDraft[key];
+    }
     el.addEventListener('input',()=>{
       if(key==='providerHost'&&$('providerKey').value){
-        $('providerKey').value='';toast('地址已改动，请重新填写密钥。');
+        $('providerKey').value='';toast('对话地址已改动，请重新填写对话密钥。');
       }
-      serviceDraft=Object.fromEntries(fields.map(k=>[k,$(k).value]))});
+      if(key==='providerImageHost'&&$('providerImageKey')?.value){
+        $('providerImageKey').value='';toast('生图地址已改动，请重新填写生图密钥。');
+      }
+      serviceDraft=Object.fromEntries(fields.map(k=>[k,$(k)?.value??'']));
+      const btnSave=page.querySelector('[data-do=applyAPI]');
+      if(btnSave)btnSave.lastChild.textContent=hasDirtyAPI()?'保存更改（未生效）':'保存连接';
+    });
   }
   if(!link.host&&!Tour.active&&!modal)host.focus({preventScroll:true});
 }
 function apiResponse(data){
   if(data.profile)link=data.profile;
-  if(data.kind==='archive'){
-    if(modal==='notebook')renderSheet(false);
-    else if(activePage==='life')render();
+  if(data.kind==='sync')return;
+  if(data.kind==='compress'){
+    if(activePage==='mail')render(false);
     if(data.message)toast(data.message);
     return;
   }
+  if(data.kind==='archive'){
+    if(modal==='notebook')renderSheet(false);
+    if(data.message)toast(data.message);
+    return;
+  }
+  if(data.kind==='testProgress'||data.kind==='test'){
+    if(data.test)linkTest=data.test;
+    else if(data.kind==='test')linkTest=null;
+    if(activePage==='prefs'&&tab==='link'){
+      render(false);
+      page.querySelector('.testCard')?.scrollIntoView({block:'nearest',behavior:Flow.still?'auto':'smooth'});
+    }
+    if(data.kind==='test'&&data.message)toast(data.message);
+    return;
+  }
   if(data.kind==='saved'){
+    linkTest=null;
     if(data.remove||data.connectionSaved)serviceDraft=null;
+    else clearDraftKey();
     if($('providerKey'))$('providerKey').value='';
-    if(tab==='link')render(true);
+    if($('providerImageKey'))$('providerImageKey').value='';
+    if(activePage==='prefs'&&tab==='link'){
+      const opened=[...page.querySelectorAll('.dataUse')].map(d=>d.open);
+      render(true);
+      page.querySelectorAll('.dataUse').forEach((d,i)=>{if(opened[i])d.open=true});
+    }else if(activePage==='mail'&&!Chat.deferRender())render(false);
     if(data.remove&&modal==='forgetKey')closeSheet();
   }
   const source=pending&&data.requestID===pending.requestID&&(!viewOn||activePage!=='mail'||selection!==pending.id)?Chat.waitingFor()+' · ':'';
@@ -442,13 +513,14 @@ function panelAction(type,value,node) {
     case 'route':closeSheet();if(!a&&taskDraft!==s.prefs.task)pref('task',taskDraft);send('setRoute',0,n);break;
     case 'endNow':closeSheet();post('stop');break;
     case 'addWork':{const v=$('workEntry').value.trim();if(!v){toast('先写下工作内容。');return}
+      if(s.work.filter(w=>!w.done).length>=30){toast('清单里还有 30 项。勾掉一件再添加。');return}
       $('workEntry').value='';workDraft='';send('addWork',0,v);break}
     case 'chooseWork':closeSheet();send('chooseWork',n);break;
-    case 'editTask':editor=n;renderSheet(true);break;
+    case 'editTask':{editor=n;renderSheet(false);const el=$('editWork');el?.focus({preventScroll:true});el?.select();break}
     case 'editOK':{const v=$('editWork').value.trim();if(!v){toast('工作标题不能为空。');return}const i=editor;editor=null;send('editWork',i,v);break}
     case 'editCancel':editor=null;renderSheet(false);break;
     case 'removeAsk':picked=n;openSheet('confirmRemove');break;
-    case 'removeYes':closeSheet();send('removeWork',n);openSheet('work');break;
+    case 'removeYes':send('removeWork',n);openSheet('work');break;
     case 'care':
       if(a){send('care',n);if(n===7)toast('五分钟内不弹来信。')}
       else{localTalk.push(n);if(localTalk.length===offDutyTalk.length) localTalk=[n];renderSheet(false);Flow.transition(layer.querySelector('.talkLine'),'message')}
@@ -460,14 +532,22 @@ function panelAction(type,value,node) {
       else if(a){ephemeral={door:s.nextMail};post('visit',{value:type==='callField'?'onsite':''})}
       else toast('开始一班后就能收信。');
       break;
-    case 'resetMail':Folio.reset('mail');subList=0;openMessage(selection);break;
+    case 'resetMail':Folio.reset('mail');subList=0;openMessage(selection||s.letters[0]?.id||0);break;
     case 'mailPage':Folio.turn('mail',n);break;
     case 'logPage':Folio.turn('log',n);break;
-    case 'subList':Folio.reset('mail');subList=n;openMessage((n?s.letters.find(m=>s.keep.includes(m.id)):s.letters[0])?.id||0);if(n&&!s.keep.length){subList=1;render(false)}break;
+    case 'subList':Folio.reset('mail');subList=n;if(n&&!s.keep.length){render(false);break}openMessage((n?s.letters.find(m=>s.keep.includes(m.id)):s.letters[0])?.id||0);break;
     case 'readAll':post('readAll');break;
-    case 'respond':
-      if(Chat.respond(value))send('reply',selection,value);break;
-    case 'favoriteLetter':send('keep',n);break;
+    case 'respond':{
+      const targetID=Number(node?.dataset.mail)||selection;
+      if(Chat.respond(value,targetID))send('reply',targetID,value);break;
+    }
+    case 'favoriteLetter':send('keep',n,undefined,{merge:true});break;
+    case 'compressChat':{
+      const m=s.letters.find(x=>x.id===n)||query();
+      if(!m||!link.host||link.localOnly||pending||link.busy)break;
+      post('apiCompress',{id:m.id,host:link.host,model:link.model,state:mailState(m)});
+      break;
+    }
     case 'backToWork':if(a)post('hideDesk');else change('home');break;
     case 'profile':person=n;tag='all';jobFilter=-1;search='';change('users');document.querySelector('.personRow.activeRow')?.scrollIntoView({block:'nearest'});break;
     case 'resetPeople':tag='all';jobFilter=-1;search='';render(true);$('crewQuery').focus();break;
@@ -483,12 +563,13 @@ function panelAction(type,value,node) {
     case 'invite':toast(s.queue===n?'已取消下封约定。':'已约 '+crew[n].name+' 写下一封信。');send(type,n);break;
     case 'buddy':toast(s.buddy===n?'已回到按事务安排。':'下一班开始，和 '+crew[n].name+' 一起值班。');send('buddy',n);break;
     case 'star':case 'mute':send(type,n);break;
-    case 'selectLog':logId=n;$('logPaper')?.scrollTo(0,0);render(false);Flow.transition($('logPaper'),'row');break;
-    case 'gotoLog':closeSheet();activePage='note';logId=n;Folio.link('log',n);render(true);break;
+    case 'noteTab':noteTab=n;render(false);break;
+    case 'selectLog':noteTab=0;logId=n;$('logPaper')?.scrollTo(0,0);render(false);Flow.transition($('logPaper'),'row');break;
+    case 'gotoLog':closeSheet();activePage='note';noteTab=0;logId=n;Folio.link('log',n);render(true);break;
     case 'pin':send('pin',n);toast(s.pinned.includes(n)?'已收回手记。':'已放到桌边。');break;
     case 'note':logId=n;openSheet('note');break;
     case 'saveNote':{
-      const value=$('noteText').value,carry=!!$('carryNote')?.checked;noteDrafts.delete(logId);closeSheet();send('journal',logId,value,{carry});toast(carry?'已保留到下一班。':'手记已保存。');break
+      const value=$('noteText').value,carry=!!$('carryNote')?.checked;noteDrafts.delete(logId);closeSheet();send('journal',logId,value,{carry});toast(carry&&value.trim()?'已保留到下一班。':'手记已保存。');break
     }
     case 'settingsTab':if(tab===value)return;tab=value;render(true);break;
     case 'flip':pref(value,!s.prefs[value]);break;
@@ -502,6 +583,12 @@ function panelAction(type,value,node) {
       break;
     }
     case 'sendAPI':Chat.submit();break;
+    case 'imagineAPI':Chat.imagine();break;
+    case 'pickImage':if(Chat.canAttachImage())post('pickImage');break;
+    case 'removeImage':Chat.removeImage(n);break;
+    case 'viewImage':if(value&&!s.prefs.privacy){viewingImage=value;openSheet('lightbox')}break;
+    case 'saveImage':if(value)post('saveImage',{value});break;
+    case 'copyImage':if(value)post('copyImage',{value});break;
     case 'recoverDraft':Chat.recover(n);break;
     case 'lifeAPI':{
       const mode=n?+$('autoMode').value:0,confirm=$('autoConsent').checked;
@@ -509,12 +596,24 @@ function panelAction(type,value,node) {
       post('apiLife',{value:mode,interval:+$('autoInterval').value,confirm});break;
     }
     case 'applyAPI':
-      clearDraftKey();post('apiSave',{capacity:+$('capacity').value,host:$('providerHost').value.trim(),model:$('providerModel').value.trim(),key:$('providerKey').value.trim()});
-      $('providerKey').value='';break;
+      clearDraftKey();post('apiSave',{capacity:+$('capacity').value,host:$('providerHost').value.trim(),model:$('providerModel').value.trim(),key:$('providerKey').value.trim(),imageModel:$('providerImageModel')?.value.trim()||'',imageHost:$('providerImageHost')?.value.trim()||'',imageKey:$('providerImageKey')?.value.trim()||''});
+      $('providerKey').value='';if($('providerImageKey'))$('providerImageKey').value='';break;
+    case 'testAPI':{
+      if(linkTest?.testing)return;
+      const h=$('providerHost')?.value.trim()||'',m=$('providerModel')?.value.trim()||'',k=$('providerKey')?.value.trim()||'';
+      const im=$('providerImageModel')?.value.trim()||'',ih=$('providerImageHost')?.value.trim()||'',ik=$('providerImageKey')?.value.trim()||'';
+      if(!h||!m){toast('请先填写对话接口地址和对话模型再测试。');return}
+      post('apiTest',{host:h,model:m,key:k,imageModel:im,imageHost:ih,imageKey:ik});
+      break;
+    }
     case 'forgetKey':openSheet('forgetKey');break;
     case 'forgetYes':post('apiForget');break;
     case 'clearOne':case 'clearAll':if(pending||link.sorting){toast('请等回信或旧信整理结束后再清除。');break}picked=type==='clearOne'?n:0;openSheet('clearOnline');break;
-    case 'clearYes':if(modal!=='clearOnline'||picked!==n||pending||link.sorting)return;closeSheet();send('eraseOnline',n,undefined,{all:!n});toast('已清除所选续聊。');break;
+    case 'clearYes':{
+      if(modal!=='clearOnline'||picked!==n||pending||link.sorting)return;
+      const who=n?s.letters.find(x=>x.id===n)?.who:undefined;
+      closeSheet();send('eraseOnline',n,undefined,n?{who}:{all:true});toast('已清除所选续聊。');break;
+    }
   }
 }
 
@@ -530,7 +629,7 @@ const RelationshipView=(()=>{
  function summary(i,compact=false){
    if(!Affection.eligible(i)||state.prefs.privacy)return '';
    const p=Affection.points(state,i),label=Affection.label(state,i),ask=Affection.offered(state,i);
-   return idbtn('bond',icon('heart',15)+'<b>'+esc(ask?'等你回应':Affection.canAsk(state,i)?'可表白':label)+'</b><span>好感 '+p+'</span>'+(compact?'':'<i><em style="width:'+p+'%"></em></i>'+icon('next',14)),i,
+   return idbtn('bond',icon('heart',15)+'<b>'+esc(ask?'等你回应':Affection.canAsk(state,i)&&!state.affection?.by[i]?.friends?'可表白':label)+'</b><span>好感 '+p+'</span>'+(compact?'':'<i><em style="width:'+p+'%"></em></i>'+icon('next',14)),i,
     'bondChip '+(compact?'short ':'')+(Affection.isPartner(state,i)||ask?'closeBond':''),'aria-label="'+esc(crew[i].name)+' 好感度 '+p+' '+label+'"');
  }
  function opening(m){
@@ -551,9 +650,10 @@ const RelationshipView=(()=>{
    const locked=d.partner>=0&&!partner;
    const turns=b?.shift===(state.active?.id??state.next-1)?b.turns||0:0;
    const last={friends:'你们说好了只做朋友。',separate:'你们已回到朋友关系。'}[b?.decision]||'';
-   const hint=offer?'选「再想想」会收起这段话。想好后，点「等你回应」回来。':partner?'从 '+new Date(d.since).toLocaleDateString('zh-CN')+' 开始，你们成了恋人。':locked?'你已和'+crew[d.partner].name+'成为恋人。你和'+name+'仍然可以增进友情。':state.muted.includes(i)?'恢复来信后才能表白。':b?.friends?last+'对方不会再主动表白。你仍可以先开口。':p<80?'再增加 '+(80-p)+' 点好感就能表白。达到 90 后，对方也可能先开口。':'你可以主动表白，也可以再相处一阵。';
+   const deferred=offer&&b?.deferred===b?.offer;
+   const hint=deferred?'你之前先收起了这段话。想好后，随时可以在这里答复。':offer?'选「再想想」会收起这段话。想好后，点「等你回应」回来。':partner?'从 '+new Date(d.since).toLocaleDateString('zh-CN')+' 开始，你们成了恋人。':locked?'你已和'+crew[d.partner].name+'成为恋人。你和'+name+'仍然可以增进友情。':state.muted.includes(i)?(p>=80?'恢复来信后才能表白。':'已静音，恢复来信后可继续增进好感。'):b?.friends?last+'对方不会再主动表白。你仍可以先开口。':p<80?'再增加 '+(80-p)+' 点好感就能表白。达到 90 后，对方也可能先开口。':'你可以主动表白，也可以再相处一阵。';
    const actions=partner?btn('bondStep','回到朋友关系',null,'separate','key'):Affection.canAsk(state,i)?btn('bondStep',offer?'我也喜欢你':'向对方表白','heart',offer?'accept':'confess','action small')+(b?.friends?'':btn('bondStep','只做朋友',null,'friends','soft')):'';
-   return ['我们的关系',hero+(offer?`<p class="confession">${esc(Affection.invitation(i))}</p>`:'')+`<p>${esc(hint)}</p><div class="buttons">${actions}${offer?btn('bondLater','再想想',null,i,'pill'):''}</div>
+   return ['我们的关系',hero+(offer?`<p class="confession">${esc(Affection.invitation(i))}</p>`:'')+`<p>${esc(hint)}</p><div class="buttons">${actions}${offer?(deferred?btn('dismiss','先收起',null,null,'pill'):btn('bondLater','再想想',null,i,'pill')):''}</div>
     <div class="bondSteps"><div class="line"><b>本班私聊计分</b><span>${turns} / 4 轮</span></div><div class="turnBars">${[0,1,2,3].map(k=>'<i class="'+(k<turns?'earned':'')+'"></i>').join('')}</div>
     <small>${p===100?'好感已满，仍然可以继续聊天。':turns>=4?'本班私聊已计满，可以继续聊。下一班重新计分。':'每轮私聊 +3，开始下一班时重新计数。'}<br>每班首次见面 +2，首次回应 +4，兑现约定 +8。</small></div>
     <small>全员成年平行世界 · 只在你确认后成为唯一恋人。</small>`,'bondSheet'];

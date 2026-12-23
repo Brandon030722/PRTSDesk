@@ -1,27 +1,17 @@
 <!doctype html><html lang="zh-CN" data-ark-theme="ark" data-ark-depth="complex"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"><title>PRTS 桌角终端</title><link rel="stylesheet" href="hud.css"></head>
 <body>
 <main id="hud" aria-label="博士值班室">
-  <div class="slab"><div class="grain"></div><div class="glare"></div><div id="spark"></div></div>
-  <div id="caption" role="status" aria-live="polite"></div>
-  <button class="radio" id="radio" aria-label="打开值班室"><img class="portrait" src="amiya-portrait.png" alt="" draggable="false"><span class="echo"></span>@@RADIO@@</button>
-  <button id="knock" aria-label="轻敲挂坠找阿米娅，五秒内再敲一次听下文，也可以横拉收放"><i></i><i></i></button>
-  <button id="identity" aria-label="打开值班室，按住可拖动"><span class="brand"><b>PRTS</b><i></i><span id="chief">阿米娅</span></span><span class="subject" id="subject">生活后勤</span></button>
-  <button id="time" aria-label="设置计时"><b id="digits">25:00</b><span id="state">待接班</span></button>
-  <button id="mail" aria-label="通讯">
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="22" height="16" rx="4"/><path id="flap" d="M4.5 8.5 12 14Q14 15.5 16 14L23.5 8.5"/><path d="M5 20l6-5m12 5-6-5" opacity=".65"/></svg>
-    <span id="dot"></span>
-  </button>
-  <button id="fold" aria-label="收成小挂件"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 4 4-4 4m5-8 4 4-4 4"/></svg></button>
-  <aside id="postmark" aria-hidden="true">
-    <i></i><i></i><i></i>
-    <svg width="25" height="19" viewBox="0 0 50 38" fill="none">
-      <defs><linearGradient id="paperInk" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset=".72" stop-color="#d3fcff"/><stop offset="1" stop-color="#94d4f9"/></linearGradient></defs>
-      <rect x="2" y="2" width="46" height="34" rx="6" fill="url(#paperInk)" stroke="#fff" stroke-width="2"/>
-      <path d="M4 32 20 17M46 32 30 17" stroke="#70b2cc" stroke-width="2"/>
-      <path d="M3 7 21 21Q25 24 29 21L47 7" fill="#fff" stroke="#629bbb" stroke-width="2"/>
-      <path d="M25 11 32 19 25 28 18 19Z" fill="#174470" stroke="#ecb568" stroke-width="2.2"/>
-      <path d="M25 14 28 18 25 23 22 18Z" fill="#68f7ff"/>
-    </svg>
-  </aside>
+  <div class="slab"><div class="grain"></div><div class="glare"></div></div>
+  <div class="bar">
+    <button id="time" aria-label="设置计时"><i class="lamp" aria-hidden="true"></i><b id="digits">25:00</b></button>
+    <button id="identity" aria-label="打开值班室，按住可拖动"><span class="subject" id="subject">生活后勤</span></button>
+    <div class="actions">
+      <button id="mail" aria-label="桌边回信">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="22" height="16" rx="4"/><path id="flap" d="M4.5 8.5 12 14Q14 15.5 16 14L23.5 8.5"/><path d="M5 20l6-5m12 5-6-5" opacity=".6"/></svg>
+        <span id="dot"></span>
+      </button>
+      <button id="fold" aria-label="收成小挂件"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 4 4-4 4m5-8 4 4-4 4"/></svg></button>
+    </div>
+  </div>
   <div class="track"><span id="fill"><i></i></span></div>
 </main><script src="fold.js"></script><script src="hud.js"></script></body></html>

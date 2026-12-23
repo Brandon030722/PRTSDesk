@@ -1,7 +1,23 @@
 'use strict';
 // Short, cancellable motion. The only repeating drawing is the weather layer while the desk is onscreen.
 const Flow=(()=>{
-  let low=false,quiet=false,visible=true,control=null,timer=0,raf=0,night=true,stage='home',weatherOn=true;
+  const PERIODS=[
+    {id:'morning',label:'早晨',icon:'sunrise',dark:false},
+    {id:'forenoon',label:'上午',icon:'sun',dark:false},
+    {id:'afternoon',label:'下午',icon:'sun',dark:false},
+    {id:'evening',label:'傍晚',icon:'sunset',dark:true},
+    {id:'night',label:'夜晚',icon:'job7',dark:true}
+  ];
+  function periodFor(now,scenePref=0){
+    if(scenePref>=1&&scenePref<=5)return PERIODS[scenePref-1];
+    const h=new Date(now).getHours();
+    if(h>=5&&h<9)return PERIODS[0];
+    if(h>=9&&h<13)return PERIODS[1];
+    if(h>=13&&h<17)return PERIODS[2];
+    if(h>=17&&h<20)return PERIODS[3];
+    return PERIODS[4];
+  }
+  let low=false,quiet=false,visible=true,control=null,timer=0,raf=0,night=true,period=PERIODS[4],stage='home',weatherOn=true;
   const transition=(node,key='enter',ms=260)=>{
     if(low||!node||!visible)return;
     const anims={
@@ -116,25 +132,30 @@ const Flow=(()=>{
     const bgW=Math.max(w,h*1.60),bgH=bgW/1.60;
     ctx.save();ctx.translate((w-bgW)/2,(h-bgH)/2);
     ctx.globalCompositeOperation='lighter';
+    const pid=period.id;
+    const isRain=pid==='night';
+    const dustColor=pid==='morning'?'255,222,190':pid==='forenoon'?'240,249,255':pid==='afternoon'?'255,222,148':'255,194,152';
+    const dustBase=pid==='forenoon'?.16:pid==='evening'?.15:.24;
     for(const z of traces){
-      if(night){
+      if(isRain){
         const progress=(z.y+t*z.speed*.38)%1;if(progress>z.wait*.4+.59)continue;
         const x=(z.x*.59-.024*progress)*bgW,y=progress*.52*bgH;
         if(y>bgH*.47||(x>bgW*.065&&x<bgW*.25&&y>.25*bgH)||x<.022*bgW)continue;
         ctx.strokeStyle='rgba(166,223,255,'+z.alpha*.46*Math.sin(progress*Math.PI)+')';ctx.lineWidth=z.width*.65;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+1,y-z.len*bgH);ctx.lineTo(x,y);ctx.stroke();
       }else{
         const x=bgW*(.026+z.x*.48+Math.sin(z.y*6+t*.34)*.013),y=bgH*(.12+.43*((t*z.speed*.23+z.y)%1));
-        ctx.fillStyle='rgba(255,232,171,'+(.24+.18*Math.cos(t*.84+z.x*55))+')';
+        ctx.fillStyle='rgba('+dustColor+','+(dustBase+.16*Math.cos(t*.84+z.x*55))+')';
         ctx.beginPath();ctx.arc(x,y,z.width*.96,0,2*Math.PI);ctx.fill();
       }
     }
-    if(night){
+    if(pid==='night'||pid==='evening'){
       const a=.7+.13*Math.sin(t*1.43)+.08*Math.sin(t*3.4);
+      const peak=pid==='night'?.18:.13;
       const x=bgW*.195,y=bgH*.38,r=bgW*.095,g=ctx.createRadialGradient(x,y,0,x,y,r);
-      g.addColorStop(0,'rgba(255,191,86,'+(.18*a)+')');g.addColorStop(1,'#f89c4100');
+      g.addColorStop(0,'rgba(255,191,86,'+(peak*a)+')');g.addColorStop(1,'#f89c4100');
       ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
-    ctx.restore();timer=setTimeout(()=>{raf=requestAnimationFrame(paint)},night?52:72);
+    ctx.restore();timer=setTimeout(()=>{raf=requestAnimationFrame(paint)},isRain?52:72);
   }
   function work(){
     clearTimeout(timer);cancelAnimationFrame(raf);
@@ -143,13 +164,14 @@ const Flow=(()=>{
     raf=requestAnimationFrame(paint);
   }
   function sync(frame,view,vis){
-    const h=new Date(frame.now).getHours();
-    const nextNight=frame.prefs.scene===0?(h<7||h>=18):frame.prefs.scene===2;
+    const nextPeriod=periodFor(frame.now,frame.prefs.scene);
+    const nextNight=nextPeriod.dark;
     const limit=frame.reduce||matchMedia('(prefers-reduced-motion:reduce)').matches||frame.prefs.motion===0;
     const silent=frame.prefs.motion===1||frame.quiet&&frame.active;
     const nextOn=view==='home';
-    const changed=night!==nextNight||visible!==vis||limit!==low||silent!==quiet||nextOn!==weatherOn||!stage;
-    night=nextNight;visible=vis;low=limit;quiet=silent;stage=view;weatherOn=nextOn;
+    const changed=period.id!==nextPeriod.id||night!==nextNight||visible!==vis||limit!==low||silent!==quiet||nextOn!==weatherOn||!stage;
+    period=nextPeriod;night=nextNight;visible=vis;low=limit;quiet=silent;stage=view;weatherOn=nextOn;
+    document.body.dataset.period=period.id;
     document.body.classList.toggle('day',!night);document.body.classList.toggle('still',!!low);document.body.classList.toggle('inner',view!=='home');
     if(changed||(!raf&&!timer))work();
   }
@@ -158,5 +180,5 @@ const Flow=(()=>{
     const target=e.target.closest('.glass');
     if(target){const b=target.getBoundingClientRect();target.style.setProperty('--spec',Math.round((e.clientX-b.left)/b.width*100)+'%')}
   });
-  return {sync,transition,setupRuler,get ruler(){return control},get still(){return low},get night(){return night}};
+  return {sync,transition,setupRuler,periodFor,periods:PERIODS,get ruler(){return control},get still(){return low},get night(){return night},get period(){return period}};
 })();

@@ -14,6 +14,7 @@
    const d=data;if(!d)return;
    document.body.dataset.visit=d.visit||'';
    document.body.classList.toggle('night',!!d.night);
+   $('glass').hidden=d.card===false;
    $('name').textContent=d.title;
    $('note').textContent=d.greeted?'收到了你的回应':d.note;
    const index=d.person-1,sheet=Math.floor(index/36);
@@ -27,7 +28,7 @@
  }
  window.OfficeView={update(d){
    document.body.hidden=!d;
-   if(!d||d.visit!=='chief'||d.shift!==data?.shift||d.at!==data?.at)expanded=false;
+   if(!d||d.card===false||d.visit!=='chief'||d.shift!==data?.shift||d.at!==data?.at)expanded=false;
    data=d;
    const key=d?JSON.stringify({...d,time:0}):'';
    if(last!==key){last=key;paint()}

@@ -15,11 +15,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
 {
   var store: Store!
   var link: Link!
+  var media: MediaVault!
   let hud = RadioPanel(
-    contentRect: NSRect(x: 0, y: 0, width: 330, height: 108),
+    contentRect: NSRect(x: 0, y: 0, width: 296, height: 68),
     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
   let loft = SimplePanel(
-    contentRect: NSRect(x: 0, y: 0, width: 330, height: 160),
+    contentRect: NSRect(x: 0, y: 0, width: 296, height: 140),
     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
   var loftWeb: WebSurface!
   var loftReady = false
@@ -84,6 +85,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
         }
       #endif
       link = Link(root: storageURL, simulated: isTesting)
+      media = MediaVault(root: storageURL)
+      media.sweep(keeping: MediaVault.liveMediaIDs(from: store.snapshot()))
     } catch {
       if !isTesting {
         let alert = NSAlert()
@@ -103,12 +106,20 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     }
     applyStyle(quickPanel, "桌边回信", shared: true)
     quickPanel.action = { [weak self] id in self?.quickAction(id) }
+    quickPanel.onChange = { [weak self] in
+      guard let self = self else { return }
+      if !self.quickPanel.shown {
+        self.dismissTimer?.invalidate()
+        self.dismissTimer = nil
+      }
+      self.syncOffice()
+    }
     applyStyle(hud, "桌角终端", shared: true)
     applyStyle(work, "值班台", shared: false)
     applyStyle(slip, "来信", shared: true)
     slip.ignoresMouseEvents = true
     slip.contentView = bubble
-    hud.pendant = { [weak self] p in self?.isPendant(p) ?? false }
+    hud.pendant = { _ in false }
     hud.tug = { [weak self] dx, end in self?.foldGesture(dx, end) }
     hud.moved = { [weak self] p, finished, dx, pointer in
       self?.position(p, release: finished, dx: dx, pointer: pointer)
@@ -160,7 +171,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
   @objc func reopen() {
     guard launched else { return }
     restoreHUD()
-    openDesk("home")
+    if deskRequested && presented { work.makeKeyAndOrderFront(nil) } else { openDesk("home") }
   }
   @objc func sleep() {
     guard launched else { return }
@@ -170,6 +181,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
   }
   @objc func locked() {
     quickPanel.tuck(false)
+    if modalShowing, let sheet = work.attachedSheet {
+      work.endSheet(sheet, returnCode: .cancel)
+      modalShowing = false
+    }
     closeDesk()
     if enabled(store.prefs["lock"]) { sleep() } else { hideSlip(false) }
   }
@@ -188,11 +203,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     syncOffice()
     remember()
   }
-  func surface(_ size: NSSize) -> WebSurface {
+  func surface(_ size: NSSize, allowMedia: Bool = false) -> WebSurface {
     let cfg = WKWebViewConfiguration()
     cfg.websiteDataStore = .nonPersistent()
     cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
     cfg.userContentController.add(self, name: "desk")
+    if allowMedia, let media = media {
+      cfg.setURLSchemeHandler(MediaSchemeHandler(mediaDir: media.dir), forURLScheme: "prts-media")
+    }
     let web = WebSurface(frame: .init(origin: .zero, size: size), configuration: cfg)
     web.navigationDelegate = self
     web.allowsBackForwardNavigationGestures = false
@@ -210,7 +228,32 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     load(hudWeb, "hud")
   }
   func createDesk() {
-    deskWeb = surface(work.frame.size)
+    deskWeb = surface(work.frame.size, allowMedia: true)
+    deskWeb.onPasteImage = { [weak self] in
+      guard let self = self, self.deskRequested, !self.modalShowing,
+        let raw = MediaVault.readPasteboardImage()
+      else { return false }
+      Task { @MainActor in
+        let canAccept =
+          (try? await self.deskWeb.evaluateJavaScript("window.DutyView.canAttachImage()")) as? Bool
+          ?? false
+        guard canAccept else { return }
+        do {
+          let item = try self.media.stage(raw)
+          self.deskWeb?.tell(
+            "window.DutyView.attachImage(item)",
+            args: [
+              "item": [
+                "token": item.token, "preview": item.previewURL, "w": item.w, "h": item.h,
+              ]
+            ])
+        } catch {
+          let msg = (error as? MediaError)?.message ?? MediaError.invalidImage.message
+          self.deskWeb?.tell("window.DutyView.toast(m)", args: ["m": msg])
+        }
+      }
+      return true
+    }
     let view = SceneCard(size: work.frame.size, web: deskWeb, glass: false)
     work.contentView = view
     load(deskWeb, "desk")
@@ -286,10 +329,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     }
     switch kind {
     case "quick":
-      if quickPanel.shown {
+      if quickPanel.shown && quickPanel.isToast {
+        quick(quickPanel.mailID)
+      } else if quickPanel.shown {
         quickPanel.tuck(!still)
       } else {
-        quick(assistant: cmd["value"] as? String == "assistant")
+        quick()
       }
     case "open":
       // Returning via the corner after a copy must not navigate away from the form.
@@ -316,12 +361,40 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
       hideSlip(false)
     case "export": exportLog()
     case "exportBook": exportLog(book: integer(cmd["id"]))
-    case "apiArchive", "stopArchive", "apiLife", "apiSave", "apiForget", "apiSend":
+    case "pickImage": pickImage()
+    case "stageImage":
+      let b64 = string(cmd["value"])
+      if let raw = Data(base64Encoded: b64) {
+        do {
+          let item = try media.stage(raw)
+          deskWeb?.tell(
+            "window.DutyView.attachImage(item)",
+            args: [
+              "item": [
+                "token": item.token, "preview": item.previewURL, "w": item.w, "h": item.h,
+              ]
+            ])
+        } catch {
+          let msg = (error as? MediaError)?.message ?? MediaError.invalidImage.message
+          deskWeb?.tell("window.DutyView.toast(m)", args: ["m": msg])
+        }
+      }
+    case "discardImage":
+      media.discard(string(cmd["value"]))
+    case "saveImage":
+      saveMediaImage(string(cmd["value"]))
+    case "copyImage":
+      let ok = media.copyToPasteboard(id: string(cmd["value"]))
+      deskWeb?.tell("window.DutyView.toast(m)", args: ["m": ok ? "图片已复制到剪贴板。" : "未能复制这张图片。"])
+    case "apiArchive", "stopArchive", "apiLife", "apiSave", "apiForget", "apiSend", "apiImagine", "apiCompress", "apiTest":
       link.handle(
-        cmd, store: store,
+        cmd, store: store, media: media,
         notify: { [weak self] packet in
           self?.deskWeb?.tell("window.DutyView.apiResponse(packet)", args: ["packet": packet])
         }, append: { [weak self] message in self?.pulse(message) })
+    case "eraseOnline":
+      pulse(cmd)
+      media.sweep(keeping: MediaVault.liveMediaIDs(from: store.snapshot()))
     case "start":
       pulse(cmd)
       if store.live {
@@ -333,7 +406,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     case "promise", "greet", "forgetLife", "forgetChat", "followPlan", "direct", "relationship", "pref", "setRoute", "toggle", "extend", "stop", "accept", "rest", "stopRest", "quiet",
       "openMail", "reply", "visit", "care", "invite", "album", "buddy", "star", "mute", "addWork",
       "chooseWork",
-      "checkWork", "editWork", "removeWork", "journal", "keep", "pin", "eraseOnline", "readAll":
+      "checkWork", "editWork", "removeWork", "journal", "keep", "pin", "readAll":
       pulse(cmd)
     default: break
     }
@@ -367,10 +440,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
     for e in f["events"] as? [Map] ?? [] {
       switch string(e["kind"]) {
       case "ambient":
-        link.overheard(e, store: store) { [weak self] message in self?.pulse(message) }
+        link.overheard(
+          e, store: store,
+          notify: { [weak self] packet in
+            self?.deskWeb?.tell("window.DutyView.apiResponse(packet)", args: ["packet": packet])
+          }, append: { [weak self] message in self?.pulse(message) })
       case "peek": announce(e)
       case "restDone", "done":
         hideSlip()
+        quickPanel.tuck(!still)
         if !isTesting && enabled(p["chime"]) { NSSound(named: "Tink")?.play() }
       default: break
       }
@@ -379,11 +457,18 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScrip
       hudVersion = v
       hudWeb.tell("window.DockView.update(f)", args: ["f": f])
     }
-    if quickPanel.shown && quickPanel.rev != v {
+    if quickPanel.shown && !quickPanel.isToast && quickPanel.rev != v {
       if enabled(p["privacy"]) || enabled(p["compact"]) || hidden {
         quickPanel.tuck(false)
       } else {
-        quick(quickPanel.mailID, assistant: quickPanel.showingAssistant)
+        quick(quickPanel.mailID)
+      }
+    } else if quickPanel.shown && (quickPanel.rev != v || force) {
+      if enabled(p["privacy"]) || enabled(p["compact"]) || hidden {
+        quickPanel.tuck(false)
+      } else {
+        quickPanel.rev = v
+        quickPanel.reposition(anchor: hud, bounds: dockBounds)
       }
     }
     if readyDesk && deskRequested && !forOpening {

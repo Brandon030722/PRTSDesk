@@ -29,10 +29,10 @@ app=Path('Build/博士值班室.app/Contents')
 files={str(p.relative_to(app)) for p in app.rglob('*') if p.is_file()}
 ui={p.name for p in Path('UI').iterdir() if p.suffix in {'.html','.css','.js','.svg'}}
 expected={'MacOS/PRTSDesk','_CodeSignature/CodeResources','Info.plist','Resources/PRTSDesk.icns'}
-expected.update('Resources/Pages/'+n for n in (ui|{'horizon.svg','day.png','night.png','assistant-still.png','visitors.png','amiya-portrait.png',*(f'contacts{i}.png' for i in range(6))}))
+expected.update('Resources/Pages/'+n for n in (ui|{'horizon.svg','assistant-still.png','visitors.png','amiya-portrait.png',*(f'scene-{k}.jpg' for k in ('morning','forenoon','afternoon','evening','night')),*(f'contacts{i}.png' for i in range(6))}))
 assert files==expected, files.symmetric_difference(expected)
 for p in (app/'Resources/Pages').iterdir():
-    if p.suffix=='.png':continue
+    if p.suffix in {'.png','.jpg'}:continue
     s=p.read_text()
     assert not re.search(r'(?:/Users/|-----BEGIN \w+ PRIVATE KEY|sk-[a-zA-Z0-9_\-]{32,})',s),p.name
     if p.suffix=='.html':assert 'connect-src' in s or "default-src 'none'" in s

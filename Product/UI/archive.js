@@ -122,17 +122,27 @@ const Folio=(()=>{
   const size=40,positions={mail:0,log:0},terms={mail:'',log:''};
   const match=(type,x)=>{
     const text=terms[type].trim().toLowerCase();if(!text)return true;
-    const words=type==='mail'?[sender(x),drafts.get(x.id),crew[x.who].eng,...crew[x.who].alias,stamp(x.stamp),...Desk.textOf(x,state).thread.map(a=>a[1])]:
-      [x.label,x.kept,x.note,jobs[x.task],x.result,'第'+x.id+'班',stamp(x.started)];
+    const words=type==='mail'?[
+      sender(x),crew[x.who].eng,...crew[x.who].alias,
+      ...state.letters.filter(l=>l.who===x.who).flatMap(l=>[drafts.get(l.id),stamp(l.stamp),...Desk.textOf(l,state).thread.map(a=>a[1])])
+    ]:[x.label,x.kept,x.note,jobs[x.task],x.result,'第'+x.id+'班',stamp(x.started)];
     return words.some(value=>value&&value.toLowerCase().includes(text));
   };
   function matching(kind){
-    const base=kind==='log'?state.history:state.letters;
-    let items=base;
-    if(kind==='mail'&&subList){
-      const keep=new Set(state.keep);items=items.filter(m=>keep.has(m.id));
+    if(kind==='log'){
+      const items=state.history;
+      return terms.log?items.filter(x=>match('log',x)):items;
     }
-    return terms[kind]?items.filter(x=>match(kind,x)):items;
+    const seen=new Set(),merged=[];
+    for(const m of state.letters){
+      if(seen.has(m.who))continue;
+      seen.add(m.who);
+      const primary=primaryMail(m.who);
+      if(primary)merged.push(primary);
+    }
+    let items=merged;
+    if(subList)items=items.filter(m=>peerKept(m.who));
+    return terms.mail?items.filter(x=>match('mail',x)):items;
   }
   function link(kind,id){
     const items=matching(kind),n=items.findIndex(x=>x.id===id);
@@ -148,10 +158,12 @@ const Folio=(()=>{
   }
   function row(kind,x) {
     if(kind==='log')return idbtn('selectLog',`<div class="line"><b class="ell">${esc(x.label||jobs[x.task])}</b><small>${spanTime(x.elapsed)}</small></div><span class="ell">${stamp(x.started)}　${hhmm(x.started)} · ${esc(x.kept)}</span>`,x.id,'inboxRow '+(x.id===logId?'activeRow':''));
-    const c=crew[x.who],caption=x.custom?.direct?(x.online.length?'私聊':'新对话'):x.custom?.review?'回看':x.branch==='away'?'留言':x.branch?'已回复':'来信';
-    const today=Desk.day(x.stamp)===Desk.day(frame.now),when=today?hhmm(x.stamp):stamp(x.stamp);
-    return idbtn('read',`${contactFace(x.who)}<span class="line"><b>${!x.read?'<i class="pip"></i> ':''}${esc(c.name)}</b><small>${caption} · ${when}</small></span>
-    <span class="ell">${esc(Chat.preview(x))}</span>`,x.id,'inboxRow faceRow '+(x.id===selection?'activeRow':''));
+    const c=crew[x.who],all=peerLetters(x.who),latest=all.at(-1)||x;
+    const caption=all.length>1?all.length+' 段':latest.custom?.direct?(latest.online.length?'私聊':'新对话'):latest.custom?.review?'回看':latest.branch==='away'?'留言':latest.branch?'已回复':'来信';
+    const today=Desk.day(latest.stamp)===Desk.day(frame.now),when=today?hhmm(latest.stamp):stamp(latest.stamp);
+    const activeWho=query()?.who===x.who;
+    return idbtn('read',`${contactFace(x.who)}<span class="line"><b>${peerUnread(x.who)?'<i class="pip"></i> ':''}${esc(c.name)}</b><small>${caption} · ${when}</small></span>
+    <span class="ell">${esc(Chat.preview(latest))}</span>`,x.id,'inboxRow faceRow '+(activeWho?'activeRow':''));
   }
   const getLabel=(kind,items)=>{
     if(terms[kind].trim())return '没有匹配的记录。';
@@ -177,6 +189,7 @@ const Folio=(()=>{
       const pane=page.querySelector('.readingPane');
       if(!visibleMail()||pane.querySelector('.mailPrompt')){
         pane.innerHTML=mailPane(query());Chat.bind();$('paperBody')?.scrollTo(0,99999);
+        if(visibleMail())readIfNeeded();
       }
     }
     Flow.transition(list.querySelector('.listBox'),'row',155);
@@ -190,13 +203,16 @@ const Folio=(()=>{
     terms[kind]=e.target.value;positions[kind]=0;refresh(kind);
   });
   document.addEventListener('keydown',e=>{
-    if(e.isComposing)return;
+    if(e.isComposing||e.keyCode===229)return;
     const kind=({mailFind:'mail',logFind:'log'})[e.target.id];if(!kind)return;
     if(e.key==='Enter'){e.preventDefault();$(kind+'Rows').querySelector('.inboxRow')?.click()}
     if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopImmediatePropagation();e.target.value='';reset(kind);refresh(kind)}
   },true);
   function visibleMail(){
-    return !terms.mail.trim()&&!subList||matching('mail').slice(positions.mail*size,(positions.mail+1)*size).some(m=>m.id===selection);
+    const who=query()?.who;
+    if(terms.mail.trim())return matching('mail').slice(positions.mail*size,(positions.mail+1)*size).some(m=>m.id===selection||m.who===who);
+    if(subList&&!state.keep.length)return false;
+    return true;
   }
   return {link,turn,reset,render,visibleMail,hasMail:()=>matching('mail').length>0};
 

@@ -335,11 +335,27 @@ const Office=(()=>{
    }
    return changed;
  }
+ function visitInfo(s,now){
+  const a=s.active,p=s.prefs;
+  if(!a||a.paused||p.privacy||!p.mode||!p.peeks||a.hush>a.elapsed)return null;
+  const time=Math.floor(a.elapsed||0),v=a.office?.at(-1);
+  if(!v||v.filed||time-v.at>=48)return null;
+  if(v.scene){
+   const c=v.scene,[name,second]=c.pair.map(i=>crew[i].name);
+   if(c.pair.some(i=>s.muted.includes(i)))return null;
+   if(Life.screen(a)&&!v.greeted)return null;
+   return {title:name+' → '+second,note:p.peeks===2?'收到一条舰内消息':time-v.at<25?c.title:c.next,person:portraitOrder.indexOf(name),visit:'chief',action:'visit',body:c.body+(v.extra?'\n'+v.extra:''),choice:c.choice,answer:c.answer||(v.i>=9?otherAnswers:answers)[v.i%9],greeted:!!v.greeted,shift:a.id,name,at:v.at,card:true};
+  }
+  const name=people[v.i%9],idx=crew.findIndex(c=>c.name===name);
+  if(s.muted.includes(idx))return null;
+  return {title:name+' → 阿米娅',note:p.peeks===2?'助理正在接待':visits[v.i][time-v.at<25?0:1],person:portraitOrder.indexOf(name),visit:'chief',action:'visit',body:visits[v.i][2],answer:(v.i>=9?otherAnswers:answers)[v.i%9],greeted:!!v.greeted,shift:a.id,name,at:v.at,card:true};
+ }
  function picture(s,now){
   const a=s.active,p=s.prefs;
   if(!p.loft||p.compact||p.privacy)return null;
   const time=Math.floor(a?.elapsed||0);
-  const base={time,motion:p.motion,work:!!a,still:!!a?.paused||!!s.rest?.paused,quiet:!p.mode||a?.hush>time,night:p.scene===2||!p.scene&&(new Date(now).getHours()>=18||new Date(now).getHours()<7),person:-1,action:'assistant'};
+  const h=new Date(now).getHours();
+  const base={time,motion:p.motion,work:!!a,still:!!a?.paused||!!s.rest?.paused,quiet:!p.mode||a?.hush>time,night:p.scene===4||p.scene===5||!p.scene&&(h>=17||h<5),person:-1,action:'assistant',card:false};
   const show=(title,note,more={})=>({...base,title,note,...more});
   if(!a){
     if(s.rest)return show('休息中','在宿舍翻小提琴谱');
@@ -347,26 +363,14 @@ const Office=(()=>{
     return show('阿米娅 · 助理席',base.night?'在灯下核对订单':'在整理今天的日程');
   }
   if(a.paused)return show('暂歇','桌上的文件夹好了');
-  const m=s.letters[0],n=crew[m?.who]?.name;
-  const showMail=!base.quiet&&p.peeks&&m&&m.shift===a.id&&!m.custom?.review&&!s.muted.includes(m.who)&&m.notified&&!m.branch&&time-m.at<63;
-  if(showMail)return show(n==='阿米娅'?'阿米娅找你':n+' → 博士',p.peeks===2?'给你留了一封信':m.custom?.side?'现场有新消息':'有空时，听我说两句',{person:portraitOrder.indexOf(n),action:'mail',mail:m.id,visit:'doctor'});
-  const v=a.office?.at(-1);
-  if(v&&time-v.at<48&&!base.quiet&&p.peeks){
-    if(v.scene){
-      const c=v.scene,[name,second]=c.pair.map(i=>crew[i].name);
-      if(c.pair.some(i=>s.muted.includes(i)))return show('阿米娅 · 助理席','正在整理纸条');
-      if(Life.screen(a)&&!v.greeted)return show('阿米娅 · 代收中','有事先跟我说就好',{action:'log'});
-      return show(name+' → '+second,p.peeks===2?'收到一条舰内消息':time-v.at<25?c.title:c.next,{person:portraitOrder.indexOf(name),visit:'chief',action:'visit',body:c.body+(v.extra?'\n'+v.extra:''),choice:c.choice,answer:c.answer||(v.i>=9?otherAnswers:answers)[v.i%9],greeted:!!v.greeted,shift:a.id,name,at:v.at});
-    }
-    const name=people[v.i%9],idx=crew.findIndex(c=>c.name===name);
-    if(!s.muted.includes(idx))return show(name+' → 阿米娅',p.peeks===2?'助理正在接待':visits[v.i][time-v.at<25?0:1],{person:portraitOrder.indexOf(name),visit:'chief',action:'visit',body:visits[v.i][2],answer:(v.i>=9?otherAnswers:answers)[v.i%9],greeted:!!v.greeted,shift:a.id,name,at:v.at});
-  }
+  const guest=visitInfo(s,now);
+  if(guest)return {...base,...guest};
   const phase=a.returned?2:a.dispatched?1:0;
   const label=work[a.task][phase],room=stories[a.scenario].place;
   const extra=['清点贸易站的订单','给会客室回话','整理桌边的便签','装订值班档案','核对中枢的交接单'];
   return show('阿米娅 · '+room, time%106<71?label:extra[(Math.floor(time/106)+a.id)%extra.length],{action:'log',phase});
  }
- return {picture,arrange,offset};
+ return {picture,visit:visitInfo,arrange,offset};
 })();
 
 const portraitOrder=["阿米娅","凯尔希","能天使","德克萨斯","拉普兰德","银灰","陈","斯卡蒂","W","棘刺","艾雅法拉","缪尔赛思","塞雷娅","迷迭香","逻各斯","史尔特尔","玛恩纳","令","可露希尔","煌","赫默","华法琳","临光","泥岩","伊芙利特","莫斯提马","夕","星熊","送葬人","伊内丝","黑键","黍","刻俄柏","早露","凛冬","赫德雷","铃兰","水月","重岳","流明","冻河","空弦","黑","鸿雪","远牙","蕾缪安","菲亚梅塔","提丰","莱伊","娜仁图亚","推进之王","风笛","嵯峨","忍冬","琴柳","焰尾","伺夜","谬因","霍尔海雅","异客","卡涅利安","林","初雪","澄闪","维伊","妮芙","真言","死芒","莫菲丝","灵知","安洁莉娜","星源","麦哲伦","电弧","魔王","遥","白铁","娜斯提","塑心","傀影","弑君者","老鲤","诗怀雅","温蒂","阿","歌蕾蒂娅","阿斯卡纶","国度","幽灵鲨","多萝西","望","闪灵","夜莺","苇草","缇缇","Mon3tr","瑕光","年","斥罪","森蚺","号角","杰西卡","信仰搅拌机","机械师","余","珊比","山","贝洛内","仇白","乌尔比安","佩佩","艾丽妮","锏","嘉维尔","薇薇安娜","赫拉格","左乐","帕拉斯","止颂","隐德来希","惊蛰","塔露拉","克莱门莎","白面鸮","红","克洛丝","蓝毒","白金","灰喉","陨星","羽毛笔","星极","炎客","极境","真理","烈夏","可颂","空","槐琥","雷蛇","芙兰卡","梅尔","锡兰","特米米","天火","亚叶","蜜蜡","巫恋","火神","崖心","吽","守林人","普罗旺斯","安哲拉","卡夫卡","见行者","暴行","狮蝎","食铁兽","砾","桃金娘","古米","阿消","玫兰莎","斑点","孑","安赛尔","芬","芙蓉","夜刀","黑角","讯使","蛇屠箱","角峰","格拉尼","因陀罗","断崖","柏喙","铸铁","海沫","龙舌兰","四月","苦艾","莱恩哈特","洛洛","爱丽丝","耶拉","和弦","戴菲恩","絮雨","桑葚","蜜莓","图耶","明椒","乌有","拜松","石棉","车尔尼","极光","雪雉","但书","海蒂","稀音","夜半","晓歌"];

@@ -30,14 +30,21 @@ extension Controller {
       return
     }
     let h = hud.frame
-    let height = ceil(160 * hoverScale)
-    let y = h.maxY + height <= f.maxY ? h.maxY : h.minY - height
+    let height = ceil(140 * hoverScale)
+    let y = h.maxY - 6 * hoverScale
+    guard y + height <= f.maxY else {
+      if loft.isVisible { loft.orderOut(nil) }
+      if officeStamp != nil && loftReady { loftWeb.tell("window.OfficeView.update(null)") }
+      officeStamp = nil
+      return
+    }
     let target = NSRect(x: h.minX, y: y, width: h.width, height: height)
     if loft.frame != target { loft.setFrame(target, display: false) }
     if loftWeb.pageZoom != hoverScale { loftWeb.pageZoom = hoverScale }
     if loft.ignoresMouseEvents != hud.ignoresMouseEvents { loft.ignoresMouseEvents = hud.ignoresMouseEvents }
     if loft.level != hud.level { loft.level = hud.level }
     if still { item["motion"] = 0 }
+    if quickPanel.shown { item["card"] = false }
     item.removeValue(forKey: "time")
     let stamp = item as NSDictionary
     if officeStamp != stamp {
@@ -45,6 +52,7 @@ extension Controller {
       loftWeb.tell("window.OfficeView.update(item)", args: ["item": item])
     }
     if !loft.isVisible { loft.orderFrontRegardless() }
+    loft.order(.above, relativeTo: hud.windowNumber)
   }
   func officeCommand(_ cmd: Map) {
     if string(cmd["type"]) == "readyLoft" {
@@ -53,10 +61,10 @@ extension Controller {
       return
     }
     guard string(cmd["type"]) == "office", loft.isVisible, !loft.ignoresMouseEvents,
-      let item = store.frame["office"] as? Map else { return }
+      store.frame["office"] is Map else { return }
     switch string(cmd["value"]) {
-    case "assistant": quick(assistant: true)
-    case "mail" where string(item["action"]) == "mail": quick(integer(item["mail"]))
+    case "assistant":
+      openDesk("amiya")
     case "greet":
       pulse(["type": "greet", "id": integer(cmd["id"]), "shift": integer(cmd["shift"])])
     case "log": openDesk("officeLog")

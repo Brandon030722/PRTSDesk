@@ -9,7 +9,7 @@ const Tour=(()=>{
    const list=[];
    const add=(selector,title,text)=>{if(document.querySelector(selector)?.getClientRects().length)list.push({selector,title,text})};
    const mail=()=>add(nav('mail'),'听听干员想说什么','这里收着大家的来信。先读便签，挑一句回应。也可以在底部直接写回信。');
-   const settings=()=>add(nav('prefs'),'想自己写回信？','在「自选接口」保存连接后就能续聊。点页面里的「配置教程」，我会陪您填完每一项。');
+   const settings=()=>add(nav('prefs'),'想自己写回信？','在「自选接口」保存连接后就能续聊。点页面里的「配置引导」，我会陪您填完每一项。');
    const scope=modal?'#layer ':'#page ';
    const point=(target,title,text)=>add(scope+target,title,text);
    const action=(key,title,text)=>point('[data-do="'+key+'"]',title,text);
@@ -24,8 +24,7 @@ const Tour=(()=>{
      point('.savedChat:not([hidden]) [data-do=read]','回到那封信','点进原信看当时说了什么。有进展的约定，会带你回到后续对话。');
      point('.archiveBox .line',link.sorting?'暂停整理':'整理以前的聊天',link.sorting?'暂停后，下次会从还没完成的批次继续。':link.host?'先核对名字、批次和预计请求数。确认后才会把旧信、对话和本人已有记忆分批发给所选服务。':'连接自选接口后，才能把旧信分批整理成记忆。旧信仍保存在本机。');
      point('.savedChat:not([hidden]) [data-do=forgetOne]','只忘掉这一条','请先核对这条记忆。确认忘掉后，原信仍在，其他记忆也会保留。');
-     action('manageBook','管理所有人的记忆','这里会打开舰内的记忆设置。「清空并停止记忆」会影响所有人，即使你只选了一个名字。');
-     action('lifeForget',state.life.enabled?'清空前先看范围':'重新开启记忆',state.life.enabled?'清空会移除全部共同记忆和助理手记，保留原信和关系。下一步可以取消。':'开启后会开始记录新事情，已经清空的记忆不会自动回来。');
+     action('lifeForget',state.life.enabled?'清空或关闭记忆':'开启共同记忆',state.life.enabled?'清空会移除全部共同记忆，保留原信和关系。下一步可以取消。':'开启后会开始记录新的偏好与约定。');
    };
    if(modal==='notebook')book();
    else if(modal==='bond'){
@@ -40,7 +39,8 @@ const Tour=(()=>{
      add('#providerKey','密钥只放在这里','沿用原地址和密钥时可以留空。保存后密钥放进 Mac 钥匙串。收回桌角会清空尚未保存的密钥。');
      add('#capacity','什么时候整理聊天？','选模型支持的容量。估计用到四分之三时会自动整理旧内容，额外调用按服务商计费。');
      add(op('applyAPI'),'保存连接','保存不会发消息。默认只在您主动发送时请求服务，工作清单和私人手记不会自动附带。');
-     add('#autoMode','想让走廊更热闹？','这里可选增强或沉浸。勾选授权并应用后，才会自动续写。每次调用都可能产生费用。');
+     if(document.querySelector('#autoMode')?.getClientRects().length)add('#autoMode','想让走廊更热闹？','这里可选增强或沉浸。勾选授权并应用后，才会自动续写。每次调用都可能产生费用。');
+     else if(link.host)add('#page .guide > details:first-of-type > summary','想让走廊更热闹？','展开这里可配置舰内自动续写（增强或沉浸）。勾选授权并应用后才会触发，每次调用都可能产生费用。');
      add(nav('mail'),'去通讯里试一试','打开一封来信，在底部写一句话。回车发送，Shift + 回车换行。');
    }else if(activePage==='mail'){
      point('#mailFind','翻一翻来信','输入关键词查找，按 Esc 清空搜索。⌘F 随时回到搜索框。');
@@ -48,55 +48,42 @@ const Tour=(()=>{
      action('bond','查看关系','点好感度看你们的关系。收到表白时也可以晚些再回应。');
      action('favoriteLetter','留住这封信','点书签收藏，再点一次就会取消收藏。');
      point('.choicesInline','先回一句',page.querySelector('[data-do=planNow]')?'现在能赴约就答应。忙的话可以下次再约，也可以直接婉拒。':'这里的选项在本机完成。不同的选择会改变接下来的对话。');
-     action('notebook','上次说到哪儿了？','这里先显示对方的记忆。点名字能换人，点「回到原信」就能找回那段对话。');
+     point('.bookLink','上次说到哪儿了？','这里先显示对方的记忆。点名字能换人，点「回到原信」就能找回那段对话。');
      point('.firstChat','第一次私聊',link.host?'可以直接打字。回车后才会通过接口发送。':'先写草稿，点「连接接口」填好设置，再回到这段对话发送。');
      point('.composer','自由聊天',link.localOnly?'体验版只开放本地选项。Mac 版可以连接自己的接口。':link.host?'回车发送，Shift + 回车换行。每次发送可能收费。失败的消息可以换回，正在写的下一句也会保留。':'可以先写草稿，再连接自己的接口。保存连接以后回来，回车才会发送。');
      if(!link.host&&!link.localOnly)settings();
-   }else if(activePage==='life'){
-     point('.shipTabs','走廊、排班和手记','看大家刚才聊了什么，查谁正当班，或者翻一翻以前的约定。');
-     if(page.querySelector('[data-do=shipView][data-v=memory].now'))book();
-     else if($('lifeQuery')){
-       point('#lifeQuery','找人或找舱室','搜名字、地点或正在做的事。按 Esc 清空。点排班中的名字看档案，再点顶部「舰内」回到这里。');
-       action('shipOn','谁在当班？','按本机时间轮班。只看当班时，休息中的干员会暂时从列表里隐藏。');
-       action('clearRoster','找不到人？','清除搜索和当班筛选，重新显示完整排班。');
-     }else{
-       action('shipThread','跟进同一件事','点带章节编号的标签或「待续」筛出同一段故事。点「全部动态」回到走廊。');
-       action('shipGreet','接一句话','人还在门口时，可以点这里打个招呼。来不及也没关系，谈话会留在走廊。');
-       point('.lifeQuestion .buttons','约好下班做什么','点一句你想说的话，把下班后的安排告诉助理。这班临时加时，她也会知道。');
-       point('.lifeInset [data-do=nav]','从值班开始','先回值班台安排一班。开始以后，在这里可以和助理约好下班做什么。');
-       point('.lifeInset [data-do=notebook]','回顾共同记忆','这里直接打开助理的记忆。想看所有人，用上方的「记忆」。');
-     }
    }else if(activePage==='users'){
-     point('#crewQuery','找到熟悉的干员','输入代号或别名，回车选中第一位。Esc 清空搜索。独立档案可以阅读，不参加日常排班。');
+     point('#crewQuery','找到熟悉的干员','输入代号、别名或舱室，回车选中第一位。Esc 清空搜索。');
      action('resetPeople','回到全部干员','没有匹配的档案时，点这里取消搜索和筛选。');
      point('#profile .bondChip','看看你们的关系','好感到 80 可以表白，90 以后对方也可能先开口。最后由你确认。');
      action('direct','发消息','不用开始值班。打开对话后可以先写草稿，按回车才会发送。');
      point('#profile [data-do=notebook]','共同记忆','看看你们聊过的事，或从记忆回到当时的对话。每个人单独记录。');
      action('star','下次更快找到','标为常联系后，可以在左侧筛选「常联系」。');
-     action('buddy','挑一位搭档','搭档每班协助你处理事务。单独约了下一封信时，先由约好的干员来。');
      if(state.muted.includes(person))action('mute','恢复来信','这位干员已静音。恢复来信后，可以再约对方写信。');
    }else if(activePage==='note'){
-     point('.logStart [data-do=nav]','先完成一班','点这里去值班台。交班后，本页会留下这班的时长、工作和来信。');
-     point('#logFind','找以前的班次','输入关键词查找过去的记录。按 Esc 清空搜索。');
-     point('#logPaper [data-do=note]','写给下一班的自己',state.history[0]?.id===logId?'勾选「下一班提醒我」再保存。误关后可再打开接着写，退出应用前记得保存。':'可以补记这班的事。只有最近一班能勾选「下一班提醒我」。');
-     add(nav('life'),'接着看那天的故事','到走廊点章节标签，可以把几班里发生的事串起来读。');
+     if(noteTab===1){
+       point('[data-do=noteTab][data-v="0"]','回到交班记录','切回每一班的时长统计、工作内容和手记。');
+       point('.corridorHead','走廊见闻','值班期间同事路过办公室门口的闲谈和连载小故事都收在这里。');
+       action('shipThread','按连载追更','点这里筛选同一条走廊故事线，看看前后经过。');
+       action('shipGreet','顺手打个招呼','对方还在门口时，可以接一句话，对方会当场回你。');
+       point('.lifeQuestion .buttons','和阿米娅约一下','点一个回应，这班的后续来信和交班手记会跟着变化。');
+     }else{
+       point('.logStart [data-do=nav]','先完成一班','点这里去值班台。交班后，本页会留下这班的时长、工作和来信。');
+       point('[data-do=noteTab][data-v="1"]','看看走廊见闻','切换到走廊见闻，阅读干员路过办公室时聊起的连续小故事。');
+       point('#logFind','找以前的班次','输入关键词查找过去的记录。按 Esc 清空搜索。');
+       point('#logPaper [data-do=note]','写给下一班的自己',state.history[0]?.id===logId?'勾选「下一班提醒我」再保存。退出应用前记得保存。':'可以补记这班的事。');
+     }
    }else if(activePage==='prefs'){
      if(tab==='general'){
-       point('[data-do=flip][data-v=loft]','桌角看不到办公室？','先开启桌角办公室。只留时间和挂件、桌角隐私都会暂时隐藏办公室。');
-       action('opt-mode','工作时别打扰','静默时可以自己打开通讯看信。轻声模式会避开开班前八分钟和最后五分钟。');
-       point('[data-do=flip][data-v=privacy]','共享屏幕前','开启后，桌角隐藏名字和未读。私聊不再附上长期记忆，也不自动整理。');
-       point('[data-do=flip][data-v=compact]','桌角只留时间','想恢复时，把鼠标移到挂件上，点右上角双箭头。');
-       action('passthrough','点击穿透后怎么恢复？','启用后鼠标会点到桌角后方的窗口。想恢复，请点菜单栏里的菱形。');
-       point('[data-do=settingsTab][data-v=link]',link.localOnly?'离线体验':'设置自由续聊',link.localOnly?'体验页不会保存密钥或连接服务。':'进入「自选接口」再点「配置教程」，可以逐项查看地址、模型和容量。');
-     }else if(tab==='story'){
-       action('opt-tone','选一种陪伴方式','切换口吻后，看看下面的助手短笺，挑一种你喜欢的说话方式。');
-       point('[data-do=flip][data-v=duo]','办公室的第二把椅子','累计专注满 90 分钟后，部分进展里会出现两位同事的对话。');
-       action('restLen','留出休息时间','交班后可以手动开始休息，休息不会计入专注时长。');
-       point('.fields [data-do=nav][data-v=users]','找下一位写信的人','在档案里约下一封信，或者选一位搭档。');
+       point('[data-do=flip][data-v=loft]','桌角坐桌阿米娅','默认开启，阿米娅会坐在胶囊上方并在同事来访时冒泡；关闭后只留极简计时条。');
+       action('opt-mode','工作时别打扰','静默时可随时自己打开通讯看信。轻声模式会避开开班前八分钟和最后五分钟。');
+       point('[data-do=flip][data-v=privacy]','共享屏幕前','开启后，桌角隐藏名字和未读，私聊不附长期记忆。');
+       action('passthrough','点击穿透后怎么恢复？','启用后鼠标会穿透到后方窗口，在菜单栏菱形中即可恢复。');
+       point('[data-do=settingsTab][data-v=link]',link.localOnly?'离线体验':'设置自由续聊',link.localOnly?'体验页不会保存密钥或连接服务。':'进入「自选接口」填好地址与模型即可自由聊天。');
      }else if(tab==='about'){
-       action('help','查快捷键和桌角操作','⌘W 收回桌角。菜单栏的菱形可以找回窗口，也能关闭鼠标穿透。');
-       action('storage','找到本机数据','工作、手记和对话保存在本机。已保存的密钥单独放在系统钥匙串。');
-       action('export','导出前先看一眼','导出文件包含工作、手记和专注时长，分享前请检查是否有私人内容。');
+       action('help','查快捷键和桌角操作','⌘1–4 切四栏，⌘5 看全部记忆，⌘W 收回桌角。');
+       action('notebook','管理全部记忆','集中查看、检索或清空所有干员的共同记忆。');
+       action('storage','找到本机数据','记录存在本机，密钥单独存在系统钥匙串。');
      }else point('.safety','体验页完全离线','在这里可以看本地来信。Mac 版可以保存自己的接口。');
    }else{
      add('.wheel','博士，先定个时间','拖动时间尺调整值班长度，也可以点上方数字直接输入分钟数。');
@@ -105,13 +92,12 @@ const Tour=(()=>{
      const a=state.active,paused=(a||state.rest)?.paused;
      action('toggle',paused?'继续倒计时':'临时离开？',paused?'现在时间停住了。点继续，从上次停下的地方接着计时。':'点暂停，倒计时会停住。回来后点同一位置继续。');
      action('extend','再给我五分钟','点一次延长五分钟，预计交班时间也会跟着变。');
-     action('jobs',a?'本班事务':'今天想做哪件事？',!a?'选一项舰内事务，会影响这班的来访和交接。':a.dispatched||a.returned?'事务已派发，在这里查看本班进展。下一班可以重新选择。':'本班事务已经定好，派发前还能调整处理方式。');
+     action('jobs',a?'本班事务':'今天想做哪件事？',!a?'选一项舰内事务，会影响这班的来访和交接。':a.dispatched||a.returned?'事务已派发，在这里查看本班进展。':'派发前还能调整处理方式。');
      point('#workDraft','给自己留个目标','比如「改完第三张图」。这里写的内容留在本机，不会随私聊发送。');
-     action('start','开始值班','开始后值班台会收回桌角。点时间暂停，点信封回信，点头像回到这里。若已缩成挂件，先点一下展开。');
+     action('start','开始值班','开始后值班台会收回桌角。点时间暂停，点信封快回，点主体回到这里。');
      action('endAsk','提前交班','需要提前结束时，点这里核对已工作时长，再确认交班。');
      action('stopRest','结束休息','回到值班台后，可以重新安排下一班。');
      action('quietSheet','临时需要安静？','点这里调整提醒。即使静默，仍可以自己打开通讯读信。');
-     add(nav('life'),'来看看舰内日常','找一找谁在当班，或和我约好下班一起去食堂。没空参与时，大家会自己把事情办完。');
      mail();if(!link.localOnly)settings();
    }
    return list;
@@ -123,8 +109,8 @@ const Tour=(()=>{
    cancelAnimationFrame(raf);root.remove();root=null;
    layer.inert=false;$('header').inert=page.inert=!!modal;
    if(!el)for(const [i,box] of document.querySelectorAll('#page .scroll,#layer .scroll').entries())box.scrollTop=scrolls[i]||0;
-   const control='button:not(:disabled),input:not(:disabled),select,textarea:not(:disabled),[tabindex="0"]';
-   const next=el?(el.matches(control)?el:el.querySelector(control)):focusBefore?.isConnected?focusBefore:document.querySelector(modal?'.sheetGuide':'.tourOpen');
+   const control='button:not(:disabled),input:not(:disabled),select,textarea:not(:disabled),summary,[tabindex="0"]';
+   const next=el?(el.matches(control)?el:el.querySelector(control)):focusBefore?.isConnected?focusBefore:document.querySelector(modal?'.sheetGuide':'[data-do=tour],#header nav button');
    next?.focus({preventScroll:true});
    if(el){
      el.scrollIntoView({block:'nearest'});

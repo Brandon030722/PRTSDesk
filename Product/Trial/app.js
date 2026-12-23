@@ -4,10 +4,11 @@ const loft=el('loftView');
 let loftReady=false;
 function office(){
   if(!loftReady||!pos)return;
-  const H=160*scale,below=pos.y+268*scale;
-  loft.hidden=!!(view||!f.office||mini||morph||pos.y<H&&below>innerHeight);
-  if(!loft.hidden)put(loft,330,160,pos.x,pos.y>=H?pos.y-H:pos.y+108*scale,scale);
-  loft.contentWindow.OfficeView.update(loft.hidden?null:{...f.office,motion:motionOff()?0:f.prefs.motion});
+  const H=140*scale,top=pos.y-H+6*scale;
+  loft.hidden=!!(view||!f.office||mini||morph||top<0);
+  if(!loft.hidden)put(loft,296,140,pos.x,top,scale);
+  const suppressed=!!(pack||!slip.hidden);
+  loft.contentWindow.OfficeView.update(loft.hidden?null:{...f.office,card:suppressed?false:f.office.card,motion:motionOff()?0:f.prefs.motion});
 }
 const btn=(key,title,idx='')=>`<button data-action="${key}" ${idx===''?'':'class="action" data-i="'+idx+'"'}>${esc(title)}${idx===''?'':'<span>↵</span>'}</button>`;
 function esc(s){return String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -38,8 +39,8 @@ function anchor(child){
 }
 function place(){
   const tiny=mini&&!morph;
-  scale=Math.min([.86,1,1.2][f.prefs.scale],(innerWidth-12)/330);
-  const w=tiny?156:330,h=tiny?70:108;
+  scale=Math.min([.86,1,1.2][f.prefs.scale],(innerWidth-12)/296);
+  const w=tiny?148:296,h=tiny?52:68;
   const W=w*scale,H=h*scale;
   if(!pos)pos={x:innerWidth-W-(innerWidth<765?12:innerWidth*.036),y:innerHeight-H-(innerHeight<550?7:innerHeight*.042)};
   pos.x=clip(pos.x,4,innerWidth-W-4);pos.y=clip(pos.y,4,innerHeight-H-4);
@@ -61,7 +62,7 @@ function foldPrep(){
   const r=dock.getBoundingClientRect();
   const left=r.left+r.width/2<innerWidth/2;
   morph={x:left?r.left:r.right,y:r.bottom,left,start:mini?1:0,amount:mini?1:0};
-  pos={x:morph.x-(left?0:330*scale),y:morph.y-108*scale};place();
+  pos={x:morph.x-(left?0:296*scale),y:morph.y-68*scale};place();
   hud.contentWindow.FoldAPI.drag(morph.amount,left);
 }
 function settle(target){
@@ -70,11 +71,11 @@ function settle(target){
 }
 function complete(id){
   if(!morph||morph.seq!==id)return;
-  mini=morph.target;pos={x:morph.x-(morph.left?0:(mini?156:330)*scale),y:morph.y-(mini?70:108)*scale};
+  mini=morph.target;pos={x:morph.x-(morph.left?0:(mini?148:296)*scale),y:morph.y-(mini?52:68)*scale};
   morph=null;place();
 }
 function hideShort(){
-  clearTimeout(slipID);slip.hidden=true;quick.hidden=true;pack=null;
+  clearTimeout(slipID);slip.hidden=true;quick.hidden=true;pack=null;office();
 }
 function closeTab(){
   if(!view)return;
@@ -82,23 +83,29 @@ function closeTab(){
 }
 function notice(l){
   if(view||pack||pointer||f.prefs.privacy||f.prefs.compact||f.quiet)return;
-  slip.querySelector('strong').textContent=l.title+'　·　舰内来信';
+  slip.dataset.mail=String(l.id||'');
+  slip.querySelector('strong').textContent=l.title+'　·　新来信';
   slip.querySelector('span').textContent=l.text;slip.hidden=false;
-  anchor(slip);pop(slip,12);clearTimeout(slipID);slipID=setTimeout(()=>slip.hidden=true,8000);
+  office();anchor(slip);pop(slip,12);clearTimeout(slipID);slipID=setTimeout(()=>{slip.hidden=true;office()},8000);
 }
-function short(id=0,assistant=false,animate=true){
+function short(id=0,animate=true){
   if(f.prefs.privacy){openTab('mail');return}
-  const b=JSON.parse(quickPack(id,assistant));
-  hideShort();pack=b;
-  quick.innerHTML=`<div class="head"><b>${esc(b.name)}</b><span>${esc(b.kind)}</span>${btn('hide','×')}</div>${b.subtitle?'<small>'+esc(b.subtitle)+'</small>':''}<p>${esc(b.text)}</p>
-    ${b.options.map((o,i)=>btn('q'+o.id,o.label,i)).join('')}
-    <div class="foot">${btn('whole','完整通讯')}${b.defer?btn('qdefer','请助理转交'):''}${b.quiet?btn('hush','静默 5 分钟'):''}</div>`;
-  quick.hidden=false;anchor(quick);if(animate)pop(quick);
+  const b=JSON.parse(quickPack(id,false));
+  if(!b.id){hideShort();openTab('mail');return}
+  clearTimeout(slipID);slip.hidden=true;
+  const same=pack&&!quick.hidden&&JSON.stringify({...pack,read:0})===JSON.stringify({...b,read:0});
+  pack=b;
+  if(!same){
+    quick.innerHTML=`<div class="head"><b>${esc(b.name)}</b><span>${esc(b.kind)}</span>${btn('hide','×')}</div>${b.subtitle?'<small>'+esc(b.subtitle)+'</small>':''}<p>${esc(b.text)}</p>
+      ${b.options.map((o,i)=>btn('q'+o.id,o.label,i)).join('')}
+      <div class="foot">${btn('whole','打开通讯')}${b.defer?btn('qdefer','请助理转交'):''}${b.quiet?btn('hush','静默 5 分钟'):''}</div>`;
+    quick.hidden=false;office();anchor(quick);if(animate)pop(quick);
+  }
   if(b.id&&!b.read)run({type:'openMail',id:b.id});
 }
 function draw(prev,animate=false){
   const s=dockRuntime.s,a=s.active;
-  if(f.prefs.privacy||f.prefs.compact||f.quiet||f.state.includes('paused'))slip.hidden=true;
+  if(f.prefs.privacy||f.prefs.compact||f.quiet||f.state.toLowerCase().includes('paused')){clearTimeout(slipID);slip.hidden=true}
   if(f.prefs.privacy||f.prefs.compact)hideShort();
   if(readyRadio){
     if(mini!==f.prefs.compact&&(!morph||morph.target!==f.prefs.compact))settle(f.prefs.compact);
@@ -125,7 +132,7 @@ function draw(prev,animate=false){
     el('timejump').querySelector('span').textContent=a?'跳到来信':s.report?'开始下一班':'直接体验来信';
     document.body.classList.toggle('still',motionOff());
     if(animate)pop(el('welcome'));
-    if(pack)short(pack.id,!pack.id,false);
+    if(pack)short(pack.id,false);
   }
   for(const e of f.events){
     if(e.kind==='peek')notice(e);
@@ -185,8 +192,8 @@ function choose(k){
   else if(k==='letter'||k==='done')jump(k==='done');
   else if(k==='hide')hideShort();
   else if(k==='whole')openTab(id?'letter-'+id:'mail');
-  else if(k==='hush'){run({type:'quiet',value:'5'});hideShort()}
-  else if(k==='qassistant')short(0,true);
+  else if(k==='hush'){hideShort();run({type:'quiet',value:'5'})}
+  else if(k==='qassistant')openTab('amiya');
   else if(k==='qswitch')short();
   else if(k==='qvisit'){run({type:'visit'});short()}
   else if(k==='qbegin'){hideShort();run({type:'start'})}
@@ -195,9 +202,10 @@ function choose(k){
   else if(k==='qwork')openTab('work');
   else if(k==='qtoggle')run({type:'toggle'});
   else if(k.startsWith('qcare-')){run({type:'care',id:+k.slice(6)});hud.contentWindow.DockView.motion('wave')}
-  else if(k.startsWith('q')){run({type:'reply',id,value:k.slice(1)});if(k==='qdefer')hideShort();else hud.contentWindow.DockView.sent()}
+  else if(k.startsWith('q')){if(k==='qdefer'){hideShort();run({type:'reply',id,value:'defer'})}else{run({type:'reply',id,value:k.slice(1)});hud.contentWindow.DockView.sent()}}
 }
 document.addEventListener('click',e=>{
+  if(slip.contains(e.target)&&!slip.hidden){short(+slip.dataset.mail||0);return}
   const node=e.target.closest('[data-action]');if(node)choose(node.dataset.action);
   else if(e.target===drawer)closeTab();else if(!quick.contains(e.target))hideShort();
 });
@@ -209,8 +217,7 @@ window.arrived=(source,cmd)=>{
   if(k==='office'){
     if(cmd.value==='greet')run({...cmd,type:'greet'});
     if(cmd.value==='log')openTab('officeLog');
-    if(cmd.value==='assistant')short(0,true);
-    if(cmd.value==='mail')short(f.office.mail);
+    if(cmd.value==='assistant')openTab('amiya');
     return;
   }
   if(k==='readyHUD'){readyRadio=true;place();hud.contentWindow.DockView.update(f);wireDrag();return}
@@ -218,7 +225,7 @@ window.arrived=(source,cmd)=>{
   if(k==='folded'){complete(cmd.id);return}
   if(source==='radio'&&performance.now()<suppressed)return;
   if(k==='open'){openTab(cmd.value);return}
-  if(k==='quick'){if(pack)hideShort();else short(0,cmd.value==='assistant');return}
+  if(k==='quick'){if(pack)hideShort();else short(!slip.hidden?+slip.dataset.mail||0:0);return}
   if(k==='menu'){openTab('prefs');return}
   if(k==='hideDesk'){closeTab();return}
   if(k==='reset'){pos=null;place();return}
@@ -273,8 +280,8 @@ function decodeBytes(s){
  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
  return bytes;
 }
-for(const [key,data] of Object.entries(@@PNG_DATA@@))imageURLs.set(key,URL.createObjectURL(new Blob([decodeBytes(data)],{type:'image/png'})));
-function from64(s){return new TextDecoder().decode(decodeBytes(s)).replace(/__LOCAL_IMAGE_([\w.-]+\.png)__/g,(_,name)=>imageURLs.get(name))}
+for(const [key,data] of Object.entries(@@PNG_DATA@@))imageURLs.set(key,URL.createObjectURL(new Blob([decodeBytes(data)],{type:key.endsWith('.jpg')?'image/jpeg':'image/png'})));
+function from64(s){return new TextDecoder().decode(decodeBytes(s)).replace(/__LOCAL_IMAGE_([\w.-]+\.(?:png|jpg))__/g,(_,name)=>imageURLs.get(name))}
 loft.srcdoc=from64('@@LOFT@@');
 hud.srcdoc=from64('@@HUD@@');
 desk.srcdoc=from64('@@DESK@@');

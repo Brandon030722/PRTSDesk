@@ -13,8 +13,10 @@ const ShipView=(()=>{
    restore(underneath);underneath=null;
  }
  function sheet(){
-   const body=state.prefs.privacy?'<p>隐私模式下，记忆和旧信整理已隐藏。</p>'+btn('nav','打开设置','sliders','prefs'):state.life.enabled?sharedNotes()+btn('manageBook','管理记忆设置','sliders',0,'key'):memories();
-   return ['私人记忆',body,'notebookSheet'];
+   const l=state.life;
+   const assistantBook=(owner===-1||owner===0)&&(Life.rhythm(l)||l.notes.length)?`<details class="dataUse"><summary>助理值班手记（${l.notes.length} 条）${Life.rhythm(l)?' · 常来值班 '+esc(Life.rhythm(l)):''}</summary>${l.notes.map(n=>{const t=Life.memory(n.key);return `<article class="passage"><div class="lifeMeta">第 ${n.id} 班 · ${n.key[0]==='q'?'一起约好':n.key[0]==='c'?'桌边说过':'值班记录'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p></article>`}).join('')||'<small>暂无值班手记。</small>'}</details>`:'';
+   const body=state.prefs.privacy?'<p>隐私模式下，记忆和旧信整理已隐藏。</p>'+btn('nav','打开设置','sliders','prefs'):l.enabled?sharedNotes()+assistantBook+`<div class="line bookFooter"><small>清空会移除所有干员的共同记忆与助理手记，保留原信与关系。</small>${btn('lifeForget','清空并停止记忆',null,0,'key')}</div>`:`<div class="lifeMemory"><h3>共同记忆已关闭</h3><p>开启后，干员会各自记住私聊中的偏好与约定，原有信件和关系不受影响。</p>${btn('lifeForget','开启共同记忆',null,0,'soft')}</div>`;
+   return ['共同记忆',body,'notebookSheet'];
  }
  function pendingPeople(){
    return new Set(state.letters.filter(m=>Conversation.batch(state,m)).map(m=>m.who));
@@ -41,7 +43,8 @@ const ShipView=(()=>{
  function assistant(){
    const a=state.active,line=Life.aside(state,frame.now);
    const greeting=Conversation.greeting(state,a);
-   const source=greeting&&line===greeting&&Conversation.shown(state,0,a.chatOpening)?.sources.at(-1);
+   const openNote=greeting&&line===greeting&&Conversation.shown(state,0,a.chatOpening);
+   const source=openNote&&(openNote.thread||openNote.sources.at(-1));
    return `<aside class="lifeSide scroll">
     <div class="lifePortrait"><div class="eyebrow">ASSISTANT　/　01</div><h2>阿米娅</h2><small>${a?Life.screen(a)||!state.prefs.mode||a.hush>a.elapsed?'在替你接通讯':'在你身旁值班':'留在助理席的纸条'}</small></div>
     <div class="lifeInset">${a?.datePlan?question(a):`<p>${esc(line)}</p>`}
@@ -53,13 +56,15 @@ const ShipView=(()=>{
  function entry(a,v){
    const c=v.scene,arc=Life.arcs[c.arc],live=a===state.active&&!v.filed;
    const name=c.pair.map(i=>crew[i].name);
+   const visit=live?Office.visit(state,frame.now):null;
+   const label=c.choice||'挥挥手',reply=c.answer||visit?.answer||'';
    return `<article class="passage ${live?'ongoing':''}">
     <div class="lifeMeta"><time>${hhmm(c.time)}</time>　${c.radio?'转来留言':'值班室'}　·　第 ${a.id} 班
     ${arc?idbtn('shipThread',esc(arc[0])+'　'+['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][c.step],c.arc,'arcTag'):''}</div>
     <h3>${esc(c.title)}</h3>
     ${c.lines?c.lines.map((line,i)=>`<div class="speech">${idbtn('profile',contactFace(c.pair[i])+esc(name[i]),c.pair[i])}<p>${esc(line)}</p></div>`).join(''):'<p>'+esc(c.body)+'</p>'}
     ${v.extra?'<small class="netLine">'+esc(v.extra)+'</small>':''}
-    ${v.greeted&&c.choice?'<div class="replied">你 · '+esc(c.choice)+'<p>'+esc(c.answer)+'</p></div>':live&&frame.office?.at===v.at&&c.choice?btn('shipGreet',c.choice,'arrow',v.at,'soft'):''}
+    ${v.greeted?'<div class="replied">你 · '+esc(label)+(reply?'<p>'+esc(reply)+'</p>':'')+'</div>':live&&visit?.at===v.at?btn('shipGreet',label,'arrow',v.at,'soft'):''}
    </article>`;
  }
  function feed(){
@@ -75,7 +80,7 @@ const ShipView=(()=>{
    const back=filter<0?'':btn('shipThread','全部动态','back',-1,'key');
    const subs=state.life.threads.map(x=>idbtn('shipThread',esc(Life.arcs[x.arc][0])+' · '+(x.step===3&&x.last===state.active?.id?'下一班见':'待续'),x.arc,'pill')).join('');
    return `${back||subs&&'<div class="buttons trails">'+subs+'</div>'}
-   ${list.join('')||'<div class="lifeEmpty"><h3>门口还很安静。</h3><p>'+(state.active?'有人来过，谈话就会留在这里。您可以先和阿米娅约好下班做什么。':'值班开始后，干员会在这里交接。你随时可以回来读，也可以先去看看大家在哪儿。')+'</p>'+btn('shipView','看看大家','users','people','soft')+'</div>'}`;
+   ${list.join('')||'<div class="lifeEmpty"><h3>门口还很安静。</h3><p>'+(state.active?'值班时干员们路过办公室的闲谈会留在这里。':'值班开始后，干员在走廊交接的小事会记在这里，随时可以回来读。')+'</p>'+btn('shipView','看看谁在当班','users','people','soft')+'</div>'}`;
  }
  function firstMemory(){
    const personal=owner>=0,muted=personal&&state.muted.includes(owner);
@@ -207,7 +212,7 @@ const ShipView=(()=>{
       if(activePage==='mail'&&!modal)$('paperBody')?.scrollTo(0,99999);
       return;
     }
-    case 'shipView':archiveCheck='';onlyPlans=false;view=value;owner=-1;needle='';filter=-1;removing=0;break;
+    case 'shipView':archiveCheck='';onlyPlans=false;view=value;owner=-1;needle='';filter=-1;removing=0;if(value==='people'){tag='onduty';jobFilter=-1;search='';change('users');return}break;
     case 'keepOne':removing=0;break;
     case 'forgetOne':
       if(removing!==+value){removing=+value;break}
@@ -228,5 +233,9 @@ const ShipView=(()=>{
      area?.scrollIntoView({block:'nearest'});(modal?layer:page).querySelector('[data-do=cancelArchive]')?.focus({preventScroll:true});
    }
  }
- return {paint,closeBook,act,bind,question,sheet,actions};
+ function corridor(){
+   return `<div class="line corridorHead"><div><div class="eyebrow">RHODES ISLAND　/　${Life.periods[Life.period(frame.now)]}</div><h2>走廊见闻</h2></div><time>${hhmm(frame.now)}</time></div>
+    <div class="lifeBody" id="lifeList">${feed()}</div>`;
+ }
+ return {paint,corridor,closeBook,act,bind,question,sheet,actions};
 })();

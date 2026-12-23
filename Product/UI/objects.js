@@ -1,13 +1,8 @@
 'use strict';
 function keepsakes(){
-  const a=state.active, report=!!state.report, note=a?.bookmark||state.sticky, next=state.reminder||a?.echo;
-  const items=state.pinned.map(id=>state.history.find(a=>a.id===id)).filter(Boolean);
-  const buttons=items.map(rec=>btn('souvenir',rec.kept,'pin',rec.id,'pill')).join('');
-  return `<div class="keptRow">
-    ${note&&!report?idbtn('sticky',icon('edit',14)+'<span class="ell">'+esc(note)+'</span>',null,'pill notePin','title="上班前写给自己"'):''}
-    ${buttons}
-    ${state.total>=10800?round('radioLine','signal','向常联系干员收信'):''}
-  </div>`;
+  const a=state.active, report=!!state.report, note=a?.bookmark||state.sticky;
+  if(!note||report)return '';
+  return `<div class="keptRow">${idbtn('sticky',icon('edit',14)+'<span class="ell">'+esc(note)+'</span>',null,'pill notePin','title="上班前写给自己"')}</div>`;
 }
 function objects() {
   const item=(name,label,x,y,radius)=>`<button class="object" data-do="${name}" aria-label="${esc(label)}" data-x="${x}" data-y="${y}" style="--hit:${radius}px"><span class="orbit"><i></i></span><span class="caption">${esc(label)}</span></button>`;
@@ -109,7 +104,7 @@ function routes(a){
    ${timeline(a,visible.slice().reverse(),true)}`;
 }
 function recordNote(rec){
-  const m=state.letters.find(x=>x.shift===rec.id && x.who===0);
+  const m=state.letters.find(x=>x.shift===rec.id&&x.who===0&&(!x.custom||x.custom.same));
   if(m&&(!m.custom||m.custom.same)) {
     if(m.branch==='joined')return '那张取餐号是从第二双筷子的纸套里掉出来的。背面有六行很小的字，末尾写着「博士那份也留好」。';
     if(m.branch==='further')return '桌边添了把椅子。她承认只吃了一块土豆，后来又把两只饭盒都打开了。';

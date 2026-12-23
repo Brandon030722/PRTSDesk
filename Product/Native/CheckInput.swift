@@ -55,7 +55,7 @@
       await tapCorner(x: 293, y: 42)
       requireQA(!quickPanel.shown, "second tap closes")
       await tapCorner(x: 152, y: 55)
-      requireQA(quickPanel.shown && quickPanel.showingAssistant, "chief name opens assistant")
+      requireQA(!quickPanel.shown, "no assistant popup card")
       await tapCorner(x: 293, y: 42)
       let f = hud.screen!.visibleFrame
       let point = NSPoint(x: f.maxX - hud.frame.width - 37, y: max(f.minY + 100, rect.minY))
@@ -104,7 +104,7 @@
           to: evidence.appendingPathComponent("mac-direct.png"))
       }
       requireQA(
-        quickPanel.shown && quickPanel.frame.width > 300 && quickPanel.frame.height > 220,
+        quickPanel.shown && quickPanel.frame.width >= 294 && quickPanel.frame.height > 200,
         "assistant start options laid out")
       quickAction("begin")
       requireQA(

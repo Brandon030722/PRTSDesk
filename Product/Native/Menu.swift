@@ -54,12 +54,14 @@ extension Controller {
     if store.live {
       append(store.isPaused ? "继续计时" : "暂停计时", "toggle")
       if ["active", "paused"].contains(string(store.frame["state"])) {
-        append("本班不再冒泡", "quiet", enabled(store.frame["quiet"]))
+        let active = store.snapshot()["active"] as? Map
+        let hushed = number(active?["hush"]) > number(active?["elapsed"])
+        append("本班不再冒泡", "quiet", hushed)
       }
     }
     menu.addItem(.separator())
     append(hidden ? "显示终端" : "隐藏终端", "visibility")
-    append("显示桌角办公室", "loft", enabled(p["loft"]))
+    append("桌角坐桌阿米娅", "loft", enabled(p["loft"]))
     append("只留时间与挂件", "compact", enabled(p["compact"]))
     append("保持置顶", "top", enabled(p["top"]))
     append("鼠标穿透", "pass", hud.ignoresMouseEvents)

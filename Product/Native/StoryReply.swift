@@ -6,7 +6,7 @@ extension StoryRequest {
   static let maxBodyBytes = 131_072
   static let maxReplyCharacters = 400
 
-  static func parse(_ data: Data) throws -> (String, Int, [Map]?) {
+  static func parse(_ data: Data) throws -> (String, Int, [Map]?, String?) {
     guard data.count <= maxBodyBytes else { throw LinkError.oversize }
     guard let json = try? JSONSerialization.jsonObject(with: data) as? Map else {
       throw LinkError.badJSON
@@ -29,9 +29,10 @@ extension StoryRequest {
       text = try body(json["message"] as? Map ?? json)
     }
     var notes: [Map]?
-    let cleaned = try normalize(text, notes: &notes)
+    var imagePrompt: String?
+    let cleaned = try normalize(text, notes: &notes, imagePrompt: &imagePrompt)
     guard cleaned.count <= maxReplyCharacters else { throw LinkError.tooLong(cleaned.count) }
-    return (cleaned, tokens, notes)
+    return (cleaned, tokens, notes, imagePrompt)
   }
 
   private static func present(_ value: Any?) -> Bool {
@@ -72,7 +73,9 @@ extension StoryRequest {
     return text
   }
 
-  private static func normalize(_ raw: String, notes: inout [Map]?) throws -> String {
+  private static func normalize(
+    _ raw: String, notes: inout [Map]?, imagePrompt: inout String?
+  ) throws -> String {
     let trim = CharacterSet.whitespacesAndNewlines.union(.init(charactersIn: "\u{FEFF}\u{200B}"))
     var text = raw.replacingOccurrences(of: "\r\n", with: "\n")
       .replacingOccurrences(of: "\r", with: "\n")
@@ -116,6 +119,15 @@ extension StoryRequest {
             if let s = item[field] as? String, s.count <= 64 { result[field] = s }
           }
           return result
+        }
+      }
+      if obj["reply"] is String,
+        let img = (obj["image"] ?? obj["image_prompt"] ?? obj["imagePrompt"]) as? String
+      {
+        let p = img.replacingOccurrences(of: #"[\x00-\x1f\x7f]"#, with: " ", options: .regularExpression)
+          .trimmingCharacters(in: trim)
+        if !p.isEmpty && !p.contains("```") {
+          imagePrompt = p.count <= 1200 ? p : String(p.prefix(1200))
         }
       }
       text = reply.trimmingCharacters(in: trim)

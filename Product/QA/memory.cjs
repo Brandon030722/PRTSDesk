@@ -26,7 +26,7 @@ for(const i of Life.staff){
  act('visit');const other=s.letters[0];
  assert.equal(other.who,i);assert.notEqual(m.id,other.id);
  if(i)assert.equal(Desk.textOf(other,s).src.voice,tag+'？');
- assert(prompt(other).includes(tag));assert(!prompt(other).includes('寒暄'));
+ assert(prompt(other).includes(tag));assert(prompt(other).includes('寒暄'));
  assert(!prompt({who:i?0:1,branch:'',online:[]}).includes(tag));
  assert(!JSON.stringify(a.timeline).includes(tag));
  assert(!C.due(s,i,a));

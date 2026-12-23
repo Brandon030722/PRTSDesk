@@ -39,6 +39,10 @@ enum CornerSpace {
 extension Controller {
   func placeHUD(forceReset: Bool = false) {
     defer { syncOffice() }
+    if forceReset {
+      quickPanel.tuck(false)
+      hideSlip(false)
+    }
     guard let f = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame else { return }
     let p: NSPoint
     if isTesting {
@@ -68,7 +72,7 @@ extension Controller {
     let zoom = [0.86, 1.0, 1.2][min(2, max(0, integer(p["scale"])))]
     let mini = enabled(p["compact"])
     let size = NSSize(
-      width: ceil((mini ? 156 : 330) * zoom), height: ceil((mini ? 70 : 108) * zoom))
+      width: ceil((mini ? 148 : 296) * zoom), height: ceil((mini ? 52 : 68) * zoom))
     let before = hud.frame
     hud.level = enabled(p["top"]) ? .floating : .normal
     if fold.active {
@@ -188,7 +192,7 @@ extension Controller {
     }
   }
   func closeDesk() {
-    guard deskRequested || presented else { return }
+    guard !modalShowing, deskRequested || presented else { return }
     deskRequested = false
     syncOffice()
     presented = false
@@ -228,23 +232,19 @@ extension Controller {
     if readyHUD { hudWeb.tell("window.DockView.dockVisibility(false)") }
   }
   func announce(_ item: Map) {
-    guard !hidden, hud.isVisible, !hud.ignoresMouseEvents, !deskRequested, !quickPanel.shown,
-      !hud.dragging,
-      let f = (hud.screen ?? NSScreen.main)?.visibleFrame
+    guard !hidden, hud.isVisible, !hud.ignoresMouseEvents, !deskRequested, !hud.dragging,
+      !(quickPanel.shown && !quickPanel.isToast)
     else { return }
     dismissTimer?.invalidate()
-    let size = NSSize(width: min(360, max(277, hud.frame.width - 12)), height: 61)
-    let anchor = dockBounds
-    let pos = NSPoint(
-      x: anchor.maxX - size.width - 3,
-      y: anchor.maxY + size.height + 7 < f.maxY ? anchor.maxY + 2 : anchor.minY - size.height - 5)
-    slipOrigin = bounded(pos, size: size, in: f)
-    slip.setContentSize(size)
-    bubble.set(string(item["title"]), string(item["text"]), still: still)
-    slip.level = hud.level
-    envelope.run(
-      slip, origin: slipOrigin, offset: .init(x: 6, y: -14), show: true, still: still,
-      duration: 0.32)
+    let pack: Map = [
+      "id": integer(item["id"]),
+      "name": string(item["title"]),
+      "kind": "新来信",
+      "text": string(item["text"]),
+      "toast": true,
+    ]
+    quickPanel.rev = integer(store.frame["version"])
+    quickPanel.refresh(pack, anchor: hud, bounds: dockBounds, reduced: still, animate: true)
     let timer = Timer(timeInterval: SlipView.lifetime, repeats: false) { [weak self] _ in
       MainActor.assumeIsolated { self?.hideSlip() }
     }
@@ -252,11 +252,56 @@ extension Controller {
     RunLoop.main.add(timer, forMode: .common)
   }
   func hideSlip(_ animate: Bool = true) {
-    if !slip.isVisible && dismissTimer == nil { return }
     dismissTimer?.invalidate()
     dismissTimer = nil
-    envelope.run(
-      slip, origin: slipOrigin, offset: .init(x: 7, y: -14), show: false, still: still || !animate)
+    if quickPanel.shown && quickPanel.isToast {
+      quickPanel.tuck(animate && !still)
+    }
+  }
+  func pickImage() {
+    guard !isTesting, !modalShowing, deskRequested else { return }
+    let panel = NSOpenPanel()
+    panel.title = "选择要发送的图片"
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = false
+    panel.allowedContentTypes = [.image]
+    modalShowing = true
+    panel.beginSheetModal(for: work) { [weak self] response in
+      guard let self = self else { return }
+      self.modalShowing = false
+      guard response == .OK, let url = panel.url else { return }
+      do {
+        let raw = try Data(contentsOf: url)
+        let item = try self.media.stage(raw)
+        self.deskWeb?.tell(
+          "window.DutyView.attachImage(item)",
+          args: ["item": ["token": item.token, "preview": item.previewURL, "w": item.w, "h": item.h]])
+      } catch {
+        let msg = (error as? MediaError)?.message ?? MediaError.invalidImage.message
+        self.deskWeb?.tell("window.DutyView.toast(m)", args: ["m": msg])
+      }
+    }
+  }
+  func saveMediaImage(_ id: String) {
+    guard !isTesting, !modalShowing, let src = media.fileURL(for: id) else { return }
+    let saver = NSSavePanel()
+    saver.nameFieldStringValue = "博士值班室-图片.jpg"
+    saver.title = "保存图片到本机"
+    saver.canCreateDirectories = true
+    modalShowing = true
+    saver.beginSheetModal(for: work) { [weak self] response in
+      guard let self = self else { return }
+      self.modalShowing = false
+      guard response == .OK, let target = saver.url else { return }
+      do {
+        let data = try Data(contentsOf: src)
+        try data.write(to: target, options: .atomic)
+        self.deskWeb?.tell("window.DutyView.toast('图片已保存到所选位置。')")
+      } catch {
+        self.deskWeb?.tell("window.DutyView.toast('未能保存图片到这个位置，请重新选择。')")
+      }
+    }
   }
   func exportLog(book: Int? = nil) {
     guard !isTesting, !modalShowing else { return }
